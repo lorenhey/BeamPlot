@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "beamplot"
+version = "1.0.0"
+description = "A rigorous geometric analyzer for radio-telescope single-dish beam patterns."
+authors = [{ name = "Loren", email = "loren@example.com" }]
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "scipy",
+    "astropy",
+    "pyside6",
+    "pyqtgraph",
+    "typer",
+    "rich",
+    "pydantic"
+]
+
+[project.scripts]
+beamplot = "beamplot.cli.main:app"
+
+[project.optional-dependencies]
+test = ["pytest"]
