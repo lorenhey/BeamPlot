@@ -1,14 +1,21 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "beamplot"
 version = "2.0.0"
-description = "A rigorous geometric analyzer and interactive workbench for radio-telescope single-dish beam patterns."
+description = "A geometric analyzer for single-dish radio-telescope beam patterns."
 authors = [{ name = "Loren", email = "loren@example.com" }]
 readme = "README.md"
+license = "CC0-1.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.9"
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
 dependencies = [
     "numpy>=1.22.0",
     "scipy>=1.9.0",
@@ -17,6 +24,10 @@ dependencies = [
     "rich>=13.0.0",
     "typer>=0.9.0",
 ]
+
+[project.urls]
+Homepage = "https://lorenhey.github.io/BeamPlot/"
+Repository = "https://github.com/lorenhey/BeamPlot"
 
 [project.optional-dependencies]
 gui = [
@@ -29,6 +40,9 @@ test = [
 
 [project.scripts]
 beamplot = "beamplot.cli.main:app"
+
+[tool.setuptools.packages.find]
+include = ["beamplot*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

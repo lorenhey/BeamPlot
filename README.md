@@ -1,82 +1,64 @@
 # BeamPlot
 
 [![Deploy BeamPlot to GitHub Pages](https://github.com/lorenhey/BeamPlot/actions/workflows/deploy.yml/badge.svg)](https://github.com/lorenhey/BeamPlot/actions/workflows/deploy.yml)
-[![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-blue.svg)](https://lorenhey.github.io/BeamPlot/)
-[![Python Version](https://img.shields.io/badge/python-3.9%2B-brightgreen.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-2.0.0-orange.svg)](https://github.com/lorenhey/BeamPlot/releases/tag/v2.0.0)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Web App](https://img.shields.io/badge/web-GitHub%20Pages-004499.svg)](https://lorenhey.github.io/BeamPlot/)
+[![Python Version](https://img.shields.io/badge/python-3.9%2B-333333.svg)](https://www.python.org/)
+[![License: CC0-1.0](https://img.shields.io/badge/License-CC0%201.0-333333.svg)](https://creativecommons.org/publicdomain/zero/1.0/)
 
-**BeamPlot** es un banco de trabajo científico e interactivo para la caracterización geométrica rigurosa de patrones de radiación (beam patterns) en radiotelescopios de plato simple (single-dish).
+**BeamPlot** es una herramienta técnica para visualizar, medir, modelar y documentar patrones de radiación (*primary beam* / *single-dish power pattern*) de radiotelescopios de plato simple.
 
-> *"Tengo una medición o un modelo del beam de mi radiotelescopio. ¿Qué forma tiene realmente? BeamPlot mide el haz que efectivamente tenés, en lugar de asumir el haz ideal que esperabas."*
+> *Dado un corte 1D (`offset, response`) o un mapa 2D (`x, y, response`), BeamPlot permite medir centro, HPBW/FWHM, elipticidad, ángulo de posición, cobertura del mapa, residuales y ángulo sólido sin asumir un haz ideal.*
 
-Permite abrir cortes 1D y mapas 2D de respuesta angular, ajustar modelos gaussianos elípticos frente a discos de difracción de Airy, cuantificar el ancho de haz a mitad de potencia (HPBW/FWHM), detectar el nivel del primer lóbulo secundario (SLL), medir errores de apuntamiento (squint), calcular el ángulo sólido de haz ($\Omega_A$) y realizar la desconvolución cuadrática de calibradores astronómicos extendidos (como el Sol, la Luna o remanentes de supernova).
-
-> **Demostración Interactiva en Vivo**: [https://lorenhey.github.io/BeamPlot/](https://lorenhey.github.io/BeamPlot/) (100% cliente web, sin dependencias de backend, con renderizado SVG y fórmulas KaTeX).
+Aplicación web estática: [https://lorenhey.github.io/BeamPlot/](https://lorenhey.github.io/BeamPlot/) (HTML, CSS y JavaScript puros, sin CDNs externos ni dependencias de backend).
 
 ---
 
-## 🌌 Fundamento Físico y Matemático
+## Alcance y criterios físicos
 
-### 1. Difracción de Fraunhofer y Disco de Airy
-En el campo lejano de una apertura circular no obstruida e iluminada de manera uniforme de diámetro $D$, la potencia normalizada recibida en función del ángulo polar $\theta$ responde al patrón de Airy:
-
-$$P(\theta) = P_0 \left[\frac{2 J_1(u)}{u}\right]^2, \quad u = \frac{\pi D}{\lambda} \sin\theta$$
-
-donde $J_1(u)$ es la función de Bessel de primer orden. Los nulos ocurren en las raíces de $J_1(u)$, estableciendo el ancho de haz al primer nulo (First Null Beamwidth):
-
-$$\text{FNBW} = 2 \arcsin\left(1.21966 \frac{\lambda}{D}\right) \approx 2.44 \frac{\lambda}{D} \text{ rad}$$
-
-Para apertura uniforme, el ancho a mitad de potencia (HPBW / FWHM a $-3\text{ dB}$) resulta:
-
-$$\text{HPBW}_{\text{uniforme}} \approx 1.029 \frac{\lambda}{D} \text{ rad} \approx 58.96^\circ \frac{\lambda}{D}$$
-
-### 2. Iluminación Ahusada (Edge Taper) en Reflectores Parabólicos
-En radiotelescopios reales, los alimentadores primarios introducen una ponderación en los bordes del reflector (típicamente entre $-10\text{ dB}$ y $-12\text{ dB}$) para reducir el desborde (spillover) y minimizar la temperatura de ruido por radiación terrestre. Dicho ahusamiento ensancha el haz a la relación empírica clásica:
-
-$$\text{HPBW}_{\text{taper}} \approx 1.22 \frac{\lambda}{D} \text{ rad} \approx 70^\circ \frac{\lambda}{D}$$
-
-y reduce el nivel del primer lóbulo lateral (SLL) desde los $-17.57\text{ dB}$ teóricos de Airy hasta entre $-14\text{ dB}$ y $-25\text{ dB}$.
-
-### 3. Modelo Gaussiano Bidimensional Elíptico
-En la región del lóbulo principal ($P \ge -10\text{ dB}$), el patrón de potencia responde con alta precisión a una gaussiana elíptica:
-
-$$P(x, y) = A \exp\left(-\frac{1}{2}\left[\left(\frac{x'}{\sigma_{\text{maj}}}\right)^2 + \left(\frac{y'}{\sigma_{\text{min}}}\right)^2\right]\right) + B$$
-
-con las coordenadas $(x', y')$ rotadas por el ángulo de posición $\text{PA}$:
-
-$$x' = (x - x_0) \cos(\text{PA}) + (y - y_0) \sin(\text{PA})$$
-$$y' = -(x - x_0) \sin(\text{PA}) + (y - y_0) \cos(\text{PA})$$
-
-y la relación exacta entre el ancho a mitad de potencia y la dispersión:
-
-$$\text{FWHM} = 2\sqrt{2\ln 2} \, \sigma \approx 2.354820045 \, \sigma$$
-
-### 4. Ángulo Sólido ($\Omega_A$) y Directividad ($D_0$)
-El ángulo sólido del haz integrado en toda la esfera celeste viene dado por:
-
-$$\Omega_A = \iint_{4\pi} P_n(\theta, \phi) \, d\Omega \approx \frac{\pi}{4\ln 2} \theta_{\text{maj}} \theta_{\text{min}} \approx 1.13309 \, \theta_{\text{maj}} \theta_{\text{min}} \quad [\text{sr}]$$
-
-La directividad pico teórica máxima y la ganancia en dBi se calculan como:
-
-$$D_0 = \frac{4\pi}{\Omega_A}, \quad G_{\text{dBi}} = 10 \log_{10}(D_0)$$
-
-### 5. Desconvolución Cuadrática de Fuentes Extendidas
-Al medir el haz mediante el tránsito de un calibrador astronómico de diámetro angular finito $\theta_{\text{src}}$ (ej. el Sol con $\approx 32'$ o la Luna con $\approx 31'$), el perfil observado es la convolución del haz del radiotelescopio con la fuente:
-
-$$I_{\text{obs}}(\theta) = [P_{\text{beam}} * I_{\text{src}}](\theta)$$
-
-Bajo perfiles gaussianos equivalentes, las varianzas angulares se suman:
-
-$$\theta_{\text{obs}}^2 = \theta_{\text{beam}}^2 + \theta_{\text{src}}^2 \implies \theta_{\text{beam}} = \sqrt{\theta_{\text{obs}}^2 - \theta_{\text{src}}^2}$$
-
-> **Criterio de Validez Física**: Si $\theta_{\text{obs}} \le \theta_{\text{src}}$, el radicando es negativo o nulo. BeamPlot marca la medición estrictamente como `NOT_EVALUABLE`.
+- **Primary beam vs. synthesized beam:** BeamPlot está orientado a patrones de antena *single-dish* y al *primary beam* de elementos individuales. No analiza *dirty beams* ni haces sintetizados interferométricos.
+- **Potencia vs. campo eléctrico:** distingue explícitamente mediciones de potencia (`10 log10(P / P_max)`) de amplitud de campo eléctrico (`20 log10(|E| / |E|_max)`), preservando `-3.0103 dB` como nivel de media potencia (HPBW).
+- **Datos crudos, normalizados y dB:** mantiene separados los modos `RAW`, `NORMALIZED (P / P_max)` y `dB relativo al pico`.
+- **Honestidad geométrica:**
+  - Un corte 1D informa `UNKNOWN` para relación axial, ángulo de posición (PA) y ángulo sólido.
+  - En el límite circular (`|θ_maj - θ_min|` dentro de la tolerancia o incerteza), el ángulo de posición se reporta como `UNDEFINED (límite circular)`.
+  - Los contornos 2D no se trazan por debajo del piso de ruido estimado.
+  - Si un mapa 2D cubre menos de `1.0 FWHM` desde el centro se marca `NOT_EVALUABLE`; por debajo de `1.5 FWHM`, `EVALUABLE_WITH_LIMITATIONS`.
+  - En desconvolución cuadrática de fuentes extendidas (`θ_beam = sqrt(θ_obs² - θ_src²)`), si `θ_obs <= θ_src` el resultado se reporta estrictamente como `NOT_EVALUABLE`.
 
 ---
 
-## 🚀 Inicio Rápido (Python CLI & GUI)
+## Fundamento matemático
+
+1. **Apertura circular uniforme (disco de Airy):**
+   - `P(θ) = P_0 * [2 * J_1(u) / u]^2`, con `u = (π * D / λ) * sin(θ)`.
+   - Ancho a mitad de potencia (iluminación uniforme): `HPBW_uniforme ≈ 1.029 * (λ / D) rad`.
+   - Primer nulo: `FNBW ≈ 2.44 * (λ / D) rad`; primer lóbulo lateral: `-17.57 dB`.
+   - En reflectores parabólicos reales con ahusamiento de borde (*edge taper* típico de `-10` a `-12 dB`), el ancho suele desplazarse hacia `~1.15–1.25 * λ / D`, por lo que `1.22 λ/D` no se asume como constante universal.
+2. **Modelo gaussiano elíptico 2D:**
+   - `P(x, y) = A * exp(-0.5 * [(x'/σ_maj)^2 + (y'/σ_min)^2]) + B`, con `FWHM = 2 * sqrt(2 * ln 2) * σ ≈ 2.354820045 * σ` y `θ_maj >= θ_min`.
+3. **Ángulo sólido del haz (`Ω_A`) y directividad ideal:**
+   - Aproximación gaussiana: `Ω_G = (π / (4 * ln 2)) * θ_maj * θ_min ≈ 1.13309 * θ_maj * θ_min [sr]`.
+   - Cota ideal de lóbulo principal: `D_0,ideal = 4π / Ω_G`, `G_dBi = 10 * log10(D_0,ideal)` (evaluada únicamente con cobertura 2D suficiente e informada como aproximación ideal sin *spillover*).
+4. **Desconvolución cuadrática de fuentes extendidas:**
+   - `θ_beam = sqrt(θ_obs^2 - θ_src^2)` bajo aproximación gaussiana equivalente para `θ_obs > θ_src`.
+
+---
+
+## Aplicación web (`index.html`)
+
+La interfaz web permite trabajar directamente en el navegador sin instalación:
+
+- **Carga de archivos propios (CSV / TSV / TXT):** admite tablas 1D (`offset,response`) y 2D (`x,y,response`, regulares o dispersas), pegado directo de tablas y descarga de un archivo CSV de ejemplo.
+- **Vistas de salida:** tabla de mediciones y gráficos vectoriales SVG/Canvas monocromos, reporte en texto plano (`TXT`) y `BeamPassport` en `JSON` descargable.
+- **Calculadora de desconvolución:** evaluación cuadrática de calibradores extendidos (p. ej. tránsito solar de `32 arcmin`) con diagrama geométrico y detección explícita de casos `NOT_EVALUABLE`.
+- **Catálogo de modelos de referencia:** parámetros nominales publicados para Effelsberg 100 m, Parkes 64 m, FAST 500 m, Arecibo 305 m, parabólica amateur 3 m, bocina piramidal HI y tránsito solar con antena de 15 m.
+
+---
+
+## Paquete Python (CLI y biblioteca)
 
 ### Instalación local
+
 ```bash
 git clone https://github.com/lorenhey/BeamPlot.git
 cd BeamPlot
@@ -85,59 +67,40 @@ source .venv/bin/activate  # En Windows: .venv\Scripts\activate
 pip install -e .
 ```
 
-### Ejecución de Pruebas Unitarias
+### Tests unitarios
+
 ```bash
 python -m pytest
 ```
 
-### Comandos de Consola
+### Comandos CLI
+
 ```bash
-# Ejecutar demostración insignia
+# Demostración sintética
 beamplot demo
 
-# Ajustar un corte angular 1D desde archivo CSV
-beamplot fit-cut observation_scan.csv
+# Ajuste de corte angular 1D desde CSV (columnas: offset,response)
+beamplot fit-cut observacion.csv
 ```
 
 ---
 
-## 💻 Simulador Web y Emulador CLI
+## Catálogo de modelos de referencia
 
-La versión web incluye un emulador CLI interactivo disponible en la pestaña **Terminal CLI**:
-
-```text
-beamplot:~$ catalog
- [1] effelsberg-100m             | Effelsberg 100m (9.00 arcmin)
- [2] parkes-64m                  | Parkes 64m "The Dish" (14.10 arcmin)
- [3] fast-500m                   | FAST 500m (2.90 arcmin)
- [4] arecibo-305m                | Arecibo 305m (3.20 arcmin)
- [5] amateur-dish-3m             | Radiotelescopio Amateur 3m (4.80 deg)
- [6] horn-antenna-hi             | Bocina Piramidal HI (28.50 deg)
- [7] solar-deconvolution-benchmark | Tránsito Solar (34.50 arcmin)
-
-beamplot:~$ load effelsberg-100m
-beamplot:~$ fit-cut --scale db
-beamplot:~$ deconvolve --obs 34.5 --src 32.0
-beamplot:~$ solid-angle --maj 9.0 --min 8.9
-beamplot:~$ passport
-```
+| Instrumento | Diámetro (D) | Frecuencia (ν) | HPBW mayor | HPBW menor | SLL nominal | Eficiencia (η_A) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Effelsberg 100 m | 100.00 m | 1.420 GHz | 9.00 arcmin | 8.90 arcmin | -16.2 dB | 65% |
+| Parkes 64 m | 64.00 m | 1.400 GHz | 14.10 arcmin | 13.90 arcmin | -14.5 dB | 60% |
+| FAST 500 m (activa) | 300.00 m | 1.400 GHz | 2.90 arcmin | 2.85 arcmin | -18.0 dB | 68% |
+| Arecibo 305 m (efectiva) | 221.00 m | 1.420 GHz | 3.20 arcmin | 3.15 arcmin | -13.5 dB | 55% |
+| Parabólica amateur 3 m | 3.00 m | 1.420 GHz | 4.80 deg | 4.30 deg | -13.2 dB | 50% |
+| Bocina piramidal HI | 0.55 m | 1.420 GHz | 28.50 deg | 22.00 deg | -22.0 dB | 78% |
+| Tránsito solar 15 m | 15.00 m | 1.420 GHz | 34.50 arcmin | 34.20 arcmin | -15.0 dB | 58% |
 
 ---
 
-## 📊 Instrumentos y Calibradores Incluidos
+## Licencia — Dominio Público (CC0 1.0 Universal)
 
-| Instrumento | Diámetro ($D$) | Frecuencia ($\nu$) | HPBW Mayor | HPBW Menor | SLL Nominal | Eficiencia ($\eta_A$) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Effelsberg 100m** | $100.0\text{ m}$ | $1.420\text{ GHz}$ | $9.00'$ | $8.90'$ | $-16.2\text{ dB}$ | $65\%$ |
-| **Parkes 64m** | $64.0\text{ m}$ | $1.400\text{ GHz}$ | $14.10'$ | $13.90'$ | $-14.5\text{ dB}$ | $60\%$ |
-| **FAST 500m** | $300.0\text{ m}$ (activa) | $1.400\text{ GHz}$ | $2.90'$ | $2.85'$ | $-18.0\text{ dB}$ | $68\%$ |
-| **Arecibo 305m** | $221.0\text{ m}$ (efectiva)| $1.420\text{ GHz}$ | $3.20'$ | $3.15'$ | $-13.5\text{ dB}$ | $55\%$ |
-| **Amateur Dish 3m**| $3.0\text{ m}$ | $1420.4\text{ MHz}$ | $4.80^\circ$ | $4.60^\circ$ | $-13.2\text{ dB}$ | $50\%$ |
-| **Bocina Piramidal HI** | $0.55\text{ m}$ | $1420.4\text{ MHz}$ | $28.50^\circ$ | $22.00^\circ$ | $-22.0\text{ dB}$ | $78\%$ |
-| **Tránsito Solar** | $15.0\text{ m}$ | $1.420\text{ GHz}$ | $34.50'$ | $34.20'$ | $-15.0\text{ dB}$ | $58\%$ |
+Toda la obra original de este repositorio (código fuente Python, tests, aplicación web HTML/CSS/JS, ejemplos sintéticos y documentación) se dedica al **dominio público** bajo [Public Domain — CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). El texto legal íntegro figura en el archivo [LICENSE](LICENSE).
 
----
-
-## 📄 Licencia
-
-Este proyecto está distribuido bajo los términos de la [Licencia MIT](LICENSE).
+Este repositorio no embebe bibliotecas ni activos de terceros. Las dependencias externas declaradas en `pyproject.toml` (`numpy`, `scipy`, `astropy`, `pydantic`, `rich`, `typer` y las opcionales `pyside6`, `pyqtgraph`, `pytest`) se instalan por separado y conservan sus licencias originales.
