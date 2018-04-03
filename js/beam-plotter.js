@@ -1,474 +1,640 @@
 /**
- * beam-plotter.js - High-precision SVG visualizers for 1D beam cuts,
- * 2D false-color beam maps, isocontour ellipses, and residuals.
- * 
- * Part of beamplot v2.0.0
+ * beam-plotter.js - Monochrome / paper-and-ink SVG and Canvas plotters
+ * for 1D beam cuts, fit residuals, 2D contour maps, and deconvolution geometry.
+ *
+ * Dedicated to the Public Domain under CC0 1.0 Universal.
  */
 
 (function (window) {
   'use strict';
 
+  const MONO_FONT = '"Courier New", Courier, "Liberation Mono", monospace';
+  const SERIF_FONT = 'Georgia, Cambria, "Times New Roman", Times, serif';
+
   const BeamPlotter = {
-    /**
-     * Color palettes for 2D false-color beam maps
-     */
     colormaps: {
-      radioCyan: function (t) {
-        // t in [0, 1]
+      paperInk: function (t) {
+        // 0 = warm white paper (#fbfaf7), 1 = ink black (#111111)
         t = Math.max(0, Math.min(1, t));
-        const r = Math.round(15 + 40 * Math.pow(t, 2));
-        const g = Math.round(25 + 200 * Math.pow(t, 1.2));
-        const b = Math.round(50 + 205 * t);
-        return `rgb(${r}, ${g}, ${b})`;
+        const r = Math.round(251 - 234 * t);
+        const g = Math.round(250 - 233 * t);
+        const b = Math.round(247 - 230 * t);
+        return [r, g, b];
       },
-      inferno: function (t) {
+      paperInkInv: function (t) {
+        // 0 = dark charcoal (#181818), 1 = white (#ffffff)
         t = Math.max(0, Math.min(1, t));
-        const r = Math.round(Math.min(255, 280 * Math.pow(t, 1.1)));
-        const g = Math.round(Math.min(255, 230 * Math.pow(t, 2.0)));
-        const b = Math.round(Math.min(255, 30 + 180 * Math.pow(1 - t, 2) * t * 4));
-        return `rgb(${r}, ${g}, ${b})`;
+        const v = Math.round(24 + 231 * t);
+        return [v, v, v];
       },
-      viridis: function (t) {
+      sepiaInk: function (t) {
+        // 0 = warm paper (#fbfaf7), 0.5 = raw umber (#8a6a43), 1 = ink (#1a120b)
         t = Math.max(0, Math.min(1, t));
-        const r = Math.round(68 + 180 * Math.sin(t * Math.PI * 0.7));
-        const g = Math.round(1 + 230 * Math.pow(t, 1.2));
-        const b = Math.round(84 + 140 * Math.cos(t * Math.PI * 0.6));
-        return `rgb(${r}, ${g}, ${b})`;
+        const r = Math.round(251 - 225 * Math.pow(t, 0.9));
+        const g = Math.round(250 - 232 * Math.pow(t, 0.78));
+        const b = Math.round(247 - 236 * Math.pow(t, 0.65));
+        return [r, g, b];
       }
     },
 
-    /**
-     * Render 1D Beam Cut SVG Graph
-     */
-    render1DCut: function (container, data, options = {}) {
-      if (!container) return;
-      const isDb = options.scale === 'db';
-      const showAiry = options.showAiry !== false;
-      const showFit = options.showFit !== false;
-      const unit = options.unit || 'arcmin';
+    escapeXml: function (str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    },
 
-      const width = container.clientWidth || 720;
-      const height = options.height || 340;
-      const pad = { top: 35, right: 35, bottom: 50, left: 65 };
+    /**
+     * Render 1D Beam Cut SVG Graph (monochrome datasheet style).
+     */
+    render1DCut: function (container, data, options) {
+      if (!container || !data || !data.x || data.x.length === 0) return;
+      const opts = options || {};
+      const scale = opts.scale || 'db'; // 'db' | 'normalized' | 'raw'
+      const responseType = opts.responseType || 'power';
+      const showAiry = Boolean(opts.showAiry);
+      const showFit = opts.showFit !== false;
+      const unit = opts.unit || 'deg';
+
+      const width = Math.max(540, Math.min(760, container.clientWidth || 700));
+      const height = opts.height || 330;
+      const pad = { top: 30, right: 24, bottom: 48, left: 70 };
       const plotW = width - pad.left - pad.right;
       const plotH = height - pad.top - pad.bottom;
 
       const x = data.x;
-      const yRaw = data.y;
+      const yPower = data.yPower;
+      const yRaw = data.yRaw;
       const n = x.length;
-      if (n === 0) return;
 
       const xMin = x[0];
       const xMax = x[n - 1];
+      const xSpan = Math.max(xMax - xMin, 1e-9);
 
-      // Prepare Y values
-      const peakRaw = Math.max(...yRaw);
+      let peakPower = -Infinity;
+      let rawMin = Infinity, rawMax = -Infinity;
+      for (let i = 0; i < n; i++) {
+        if (yPower[i] > peakPower) peakPower = yPower[i];
+        if (yRaw[i] < rawMin) rawMin = yRaw[i];
+        if (yRaw[i] > rawMax) rawMax = yRaw[i];
+      }
+      if (peakPower <= 0) peakPower = 1.0;
+
+      const floorDb = -40.0;
       const yPlot = new Float64Array(n);
       for (let i = 0; i < n; i++) {
-        yPlot[i] = isDb ? BeamEngine.powerToDb(yRaw[i], peakRaw, -40.0) : (yRaw[i] / peakRaw);
-      }
-
-      let yMin = isDb ? -40.0 : 0.0;
-      let yMax = isDb ? 2.0 : 1.15;
-
-      function mapX(val) {
-        return pad.left + ((val - xMin) / (xMax - xMin)) * plotW;
-      }
-      function mapY(val) {
-        return pad.top + (1.0 - (val - yMin) / (yMax - yMin)) * plotH;
-      }
-
-      // Start SVG string
-      let svg = `<svg viewBox="0 0 ${width} ${height}" class="beam-svg" xmlns="http://www.w3.org/2000/svg">`;
-      svg += `<rect width="${width}" height="${height}" fill="#0a0d14" rx="6"/>`;
-
-      // Grid lines
-      const yTicks = isDb ? [-40, -30, -20, -10, -3, 0] : [0.0, 0.25, 0.5, 0.75, 1.0];
-      yTicks.forEach(tick => {
-        const py = mapY(tick);
-        if (py >= pad.top && py <= pad.top + plotH) {
-          const isHalfPower = (isDb && tick === -3) || (!isDb && tick === 0.5);
-          const strokeColor = isHalfPower ? 'rgba(0, 230, 255, 0.45)' : 'rgba(255, 255, 255, 0.08)';
-          const strokeDash = isHalfPower ? '4,4' : '2,2';
-          svg += `<line x1="${pad.left}" y1="${py}" x2="${pad.left + plotW}" y2="${py}" stroke="${strokeColor}" stroke-dasharray="${strokeDash}" stroke-width="${isHalfPower ? 1.5 : 1}"/>`;
-          svg += `<text x="${pad.left - 8}" y="${py + 4}" fill="${isHalfPower ? '#00e6ff' : '#8a99ad'}" font-size="11" font-family="monospace" text-anchor="end">${tick}${isDb ? ' dB' : ''}</text>`;
+        if (scale === 'db') {
+          yPlot[i] = BeamEngine.powerToDb(yPower[i], peakPower, floorDb);
+        } else if (scale === 'normalized') {
+          yPlot[i] = yPower[i] / peakPower;
+        } else {
+          yPlot[i] = yRaw[i];
         }
+      }
+
+      let yMin, yMax;
+      if (scale === 'db') {
+        yMin = floorDb;
+        yMax = 3.0;
+      } else if (scale === 'normalized') {
+        yMin = -0.05;
+        yMax = 1.12;
+      } else {
+        const span = Math.max(rawMax - rawMin, 1e-6);
+        yMin = rawMin - 0.08 * span;
+        yMax = rawMax + 0.12 * span;
+      }
+
+      function mapX(v) {
+        return pad.left + ((v - xMin) / xSpan) * plotW;
+      }
+      function mapY(v) {
+        const clamped = Math.max(yMin, Math.min(yMax, v));
+        return pad.top + (1.0 - (clamped - yMin) / (yMax - yMin)) * plotH;
+      }
+
+      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" class="beam-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Corte angular 1D del haz">`;
+      svg += `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="#ffffff" stroke="#222222" stroke-width="1"/>`;
+      svg += `<rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="#ffffff" stroke="#222222" stroke-width="1"/>`;
+
+      // Y ticks & horizontal grid
+      let yTicks;
+      if (scale === 'db') {
+        yTicks = [-40, -30, -20, -10, -3.01, 0];
+      } else if (scale === 'normalized') {
+        yTicks = [0.0, 0.25, 0.5, 0.75, 1.0];
+      } else {
+        yTicks = [];
+        for (let k = 0; k <= 4; k++) {
+          yTicks.push(rawMin + (k / 4.0) * (rawMax - rawMin));
+        }
+      }
+
+      yTicks.forEach(function (tick) {
+        const py = mapY(tick);
+        if (py < pad.top - 1 || py > pad.top + plotH + 1) return;
+        const isHalf = (scale === 'db' && Math.abs(tick + 3.01) < 0.05) || (scale === 'normalized' && Math.abs(tick - 0.5) < 1e-6);
+        const stroke = isHalf ? '#666666' : '#e4e2dc';
+        const dash = isHalf ? '5,3' : '2,2';
+        svg += `<line x1="${pad.left}" y1="${py.toFixed(1)}" x2="${pad.left + plotW}" y2="${py.toFixed(1)}" stroke="${stroke}" stroke-dasharray="${dash}" stroke-width="${isHalf ? 1.1 : 1}"/>`;
+        svg += `<line x1="${pad.left - 4}" y1="${py.toFixed(1)}" x2="${pad.left}" y2="${py.toFixed(1)}" stroke="#222222" stroke-width="1"/>`;
+        let lbl;
+        if (scale === 'db') {
+          lbl = (Math.abs(tick + 3.01) < 0.05) ? '-3.01' : String(tick);
+        } else if (scale === 'normalized') {
+          lbl = tick.toFixed(2);
+        } else {
+          lbl = Math.abs(tick) >= 100 ? tick.toFixed(0) : (Math.abs(tick) >= 1 ? tick.toFixed(2) : tick.toExponential(1));
+        }
+        svg += `<text x="${pad.left - 8}" y="${(py + 4).toFixed(1)}" fill="#222222" font-size="11" font-family='${MONO_FONT}' text-anchor="end">${lbl}</text>`;
       });
 
-      // X Grid ticks
-      const xSpan = xMax - xMin;
-      const numXTicks = 7;
+      // X ticks & vertical grid
+      const numXTicks = 6;
       for (let i = 0; i <= numXTicks; i++) {
-        const xVal = xMin + (i / numXTicks) * xSpan;
-        const px = mapX(xVal);
-        svg += `<line x1="${px}" y1="${pad.top}" x2="${px}" y2="${pad.top + plotH}" stroke="rgba(255, 255, 255, 0.06)" stroke-width="1"/>`;
-        svg += `<text x="${px}" y="${pad.top + plotH + 18}" fill="#8a99ad" font-size="11" font-family="monospace" text-anchor="middle">${xVal.toFixed(1)}</text>`;
+        const xv = xMin + (i / numXTicks) * xSpan;
+        const px = mapX(xv);
+        svg += `<line x1="${px.toFixed(1)}" y1="${pad.top}" x2="${px.toFixed(1)}" y2="${pad.top + plotH}" stroke="#e4e2dc" stroke-width="1"/>`;
+        svg += `<line x1="${px.toFixed(1)}" y1="${pad.top + plotH}" x2="${px.toFixed(1)}" y2="${pad.top + plotH + 4}" stroke="#222222" stroke-width="1"/>`;
+        const xFmt = xSpan < 1 ? xv.toFixed(2) : xv.toFixed(1);
+        svg += `<text x="${px.toFixed(1)}" y="${pad.top + plotH + 17}" fill="#222222" font-size="11" font-family='${MONO_FONT}' text-anchor="middle">${xFmt}</text>`;
       }
 
-      // Center Boresight indicator (x = 0)
+      // Nominal boresight (x = 0) line, labeled cleanly near bottom to avoid top collisions
       if (xMin <= 0 && xMax >= 0) {
-        const pZero = mapX(0.0);
-        svg += `<line x1="${pZero}" y1="${pad.top}" x2="${pZero}" y2="${pad.top + plotH}" stroke="rgba(255, 255, 255, 0.25)" stroke-width="1.2" stroke-dasharray="3,3"/>`;
-        svg += `<text x="${pZero + 4}" y="${pad.top + 14}" fill="rgba(255, 255, 255, 0.5)" font-size="10" font-family="monospace">Boresight (0)</text>`;
+        const px0 = mapX(0.0);
+        svg += `<line x1="${px0.toFixed(1)}" y1="${pad.top}" x2="${px0.toFixed(1)}" y2="${pad.top + plotH}" stroke="#777777" stroke-width="1" stroke-dasharray="2,3"/>`;
+        const anchor = (px0 > pad.left + plotW - 95) ? 'end' : 'start';
+        const tx = anchor === 'end' ? px0 - 5 : px0 + 5;
+        svg += `<text x="${tx.toFixed(1)}" y="${pad.top + plotH - 6}" fill="#555555" font-size="10.5" font-family='${MONO_FONT}' text-anchor="${anchor}">boresight (0)</text>`;
       }
 
-      // Half-Power (-3 dB) Reference Label
-      const hpLevel = isDb ? -3.0 : 0.5;
-      const hpY = mapY(hpLevel);
-      svg += `<text x="${pad.left + plotW - 6}" y="${hpY - 5}" fill="#00e6ff" font-size="11" font-family="monospace" text-anchor="end" font-weight="bold">-3 dB (Half Power)</text>`;
+      // Half-power reference level
+      let hpVal = null;
+      if (scale === 'db') hpVal = BeamEngine.HALF_POWER_DB;
+      else if (scale === 'normalized') hpVal = 0.5;
+      else if (data.fit && responseType === 'power') hpVal = data.fit.baseline + 0.5 * data.fit.amplitude;
+      else if (data.fit && responseType === 'electric_field') hpVal = Math.sqrt(Math.max(0, data.fit.baseline + 0.5 * data.fit.amplitude));
 
-      // Theoretical Airy Disk Model curve (if provided)
+      const hpY = hpVal !== null ? mapY(hpVal) : null;
+      if (hpY !== null && scale === 'raw') {
+        svg += `<line x1="${pad.left}" y1="${hpY.toFixed(1)}" x2="${pad.left + plotW}" y2="${hpY.toFixed(1)}" stroke="#666666" stroke-dasharray="5,3" stroke-width="1.1"/>`;
+      }
+      if (hpY !== null) {
+        const hpText = scale === 'db' ? '-3.01 dB (HPBW)' : (scale === 'normalized' ? '0.50 (HPBW)' : 'media potencia');
+        svg += `<text x="${pad.left + plotW - 6}" y="${(hpY - 5).toFixed(1)}" fill="#333333" font-size="10.5" font-family='${MONO_FONT}' text-anchor="end">${hpText}</text>`;
+      }
+
+      // Theoretical Airy curve (if available & enabled)
       if (showAiry && data.airyCurve && data.airyCurve.length === n) {
         let airyPath = '';
         for (let i = 0; i < n; i++) {
-          const val = isDb ? BeamEngine.powerToDb(data.airyCurve[i], 1.0, -40.0) : data.airyCurve[i];
+          let v;
+          if (scale === 'db') v = BeamEngine.powerToDb(data.airyCurve[i], 1.0, floorDb);
+          else if (scale === 'normalized') v = data.airyCurve[i];
+          else v = (responseType === 'electric_field' ? Math.sqrt(Math.max(0, data.airyCurve[i] * peakPower)) : data.airyCurve[i] * peakPower);
           const px = mapX(x[i]);
-          const py = mapY(val);
+          const py = mapY(v);
           airyPath += (i === 0 ? `M ${px.toFixed(1)} ${py.toFixed(1)}` : ` L ${px.toFixed(1)} ${py.toFixed(1)}`);
         }
-        svg += `<path d="${airyPath}" fill="none" stroke="#ffb300" stroke-width="1.8" stroke-dasharray="4,3" opacity="0.85"/>`;
+        svg += `<path d="${airyPath}" fill="none" stroke="#555555" stroke-width="1.4" stroke-dasharray="5,4"/>`;
       }
 
-      // Fitted Gaussian Model curve (if provided)
-      if (showFit && data.fitCurve && data.fitCurve.length === n) {
-        let fitPath = '';
-        const fitPeak = Math.max(...data.fitCurve);
-        for (let i = 0; i < n; i++) {
-          const val = isDb ? BeamEngine.powerToDb(data.fitCurve[i], fitPeak, -40.0) : (data.fitCurve[i] / fitPeak);
-          const px = mapX(x[i]);
-          const py = mapY(val);
-          fitPath += (i === 0 ? `M ${px.toFixed(1)} ${py.toFixed(1)}` : ` L ${px.toFixed(1)} ${py.toFixed(1)}`);
-        }
-        svg += `<path d="${fitPath}" fill="none" stroke="#00e6ff" stroke-width="2.2" opacity="0.95"/>`;
-      }
-
-      // Measured Data Area & Path
-      let dataArea = `M ${mapX(x[0]).toFixed(1)} ${mapY(yMin).toFixed(1)}`;
-      let dataLine = '';
+      // Measured data line & sparse sample markers
+      let dataPath = '';
       for (let i = 0; i < n; i++) {
         const px = mapX(x[i]);
         const py = mapY(yPlot[i]);
-        dataLine += (i === 0 ? `M ${px.toFixed(1)} ${py.toFixed(1)}` : ` L ${px.toFixed(1)} ${py.toFixed(1)}`);
-        dataArea += ` L ${px.toFixed(1)} ${py.toFixed(1)}`;
+        dataPath += (i === 0 ? `M ${px.toFixed(1)} ${py.toFixed(1)}` : ` L ${px.toFixed(1)} ${py.toFixed(1)}`);
       }
-      dataArea += ` L ${mapX(x[n - 1]).toFixed(1)} ${mapY(yMin).toFixed(1)} Z`;
+      svg += `<path d="${dataPath}" fill="none" stroke="#111111" stroke-width="1.4"/>`;
 
-      svg += `<path d="${dataArea}" fill="url(#dataGrad)" opacity="0.25"/>`;
-      svg += `<path d="${dataLine}" fill="none" stroke="#ffffff" stroke-width="1.8"/>`;
-
-      // Draw scatter points (subsampled for clarity)
-      const step = Math.max(1, Math.floor(n / 40));
+      const step = Math.max(1, Math.floor(n / 45));
       for (let i = 0; i < n; i += step) {
-        const px = mapX(x[i]);
-        const py = mapY(yPlot[i]);
-        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.5" fill="#ffffff" opacity="0.85"/>`;
+        svg += `<circle cx="${mapX(x[i]).toFixed(1)}" cy="${mapY(yPlot[i]).toFixed(1)}" r="2" fill="#111111"/>`;
       }
 
-      // FWHM Indicator Bracket
-      if (data.fwhm && data.center !== undefined) {
-        const fwhmVal = data.fwhm;
-        const x1 = data.center - fwhmVal / 2.0;
-        const x2 = data.center + fwhmVal / 2.0;
+      // Fitted Gaussian curve
+      if (showFit && data.fitCurve && data.fitCurve.length === n) {
+        let fitPath = '';
+        for (let i = 0; i < n; i++) {
+          let v;
+          if (scale === 'db') v = BeamEngine.powerToDb(data.fitCurve[i], peakPower, floorDb);
+          else if (scale === 'normalized') v = data.fitCurve[i] / peakPower;
+          else v = (responseType === 'electric_field' ? Math.sqrt(Math.max(0, data.fitCurve[i])) : data.fitCurve[i]);
+          const px = mapX(x[i]);
+          const py = mapY(v);
+          fitPath += (i === 0 ? `M ${px.toFixed(1)} ${py.toFixed(1)}` : ` L ${px.toFixed(1)} ${py.toFixed(1)}`);
+        }
+        svg += `<path d="${fitPath}" fill="none" stroke="#004499" stroke-width="2"/>`;
+      }
+
+      // Fit center marker (non-overlapping top-left summary + crisp vertical tick at peak)
+      if (data.fit) {
+        const pcx = mapX(data.fit.center);
+        const peakYPlot = scale === 'db'
+          ? mapY(BeamEngine.powerToDb(data.fit.amplitude + data.fit.baseline, peakPower, floorDb))
+          : (scale === 'normalized' ? mapY((data.fit.amplitude + data.fit.baseline) / peakPower) : mapY(rawMax));
+        svg += `<line x1="${pcx.toFixed(1)}" y1="${pad.top}" x2="${pcx.toFixed(1)}" y2="${peakYPlot.toFixed(1)}" stroke="#990000" stroke-width="1.2"/>`;
+        svg += `<circle cx="${pcx.toFixed(1)}" cy="${peakYPlot.toFixed(1)}" r="3" fill="#ffffff" stroke="#990000" stroke-width="1.5"/>`;
+
+        const cSign = data.fit.center >= 0 ? '+' : '';
+        const infoText = `x0=${cSign}${data.fit.center.toFixed(3)} ${unit} | FWHM=${data.fit.fwhm.toFixed(3)} ${unit}`;
+        svg += `<text x="${pad.left + 8}" y="${pad.top + 14}" fill="#111111" font-size="11" font-family='${MONO_FONT}'>${BeamPlotter.escapeXml(infoText)}</text>`;
+      }
+
+      // FWHM horizontal bracket along half-power line
+      if (data.fit && hpY !== null) {
+        const x1 = data.fit.center - data.fit.fwhm / 2.0;
+        const x2 = data.fit.center + data.fit.fwhm / 2.0;
         if (x1 >= xMin && x2 <= xMax) {
           const px1 = mapX(x1);
           const px2 = mapX(x2);
-          const barY = hpY;
-          // Indicator endpoints and bar
-          svg += `<line x1="${px1}" y1="${barY - 8}" x2="${px1}" y2="${barY + 8}" stroke="#00e6ff" stroke-width="2"/>`;
-          svg += `<line x1="${px2}" y1="${barY - 8}" x2="${px2}" y2="${barY + 8}" stroke="#00e6ff" stroke-width="2"/>`;
-          svg += `<line x1="${px1}" y1="${barY}" x2="${px2}" y2="${barY}" stroke="#00e6ff" stroke-width="2"/>`;
-
-          // Text pill
-          const midX = (px1 + px2) / 2.0;
-          svg += `<rect x="${midX - 55}" y="${barY + 8}" width="110" height="18" fill="#141c2b" stroke="#00e6ff" rx="3" opacity="0.95"/>`;
-          svg += `<text x="${midX}" y="${barY + 21}" fill="#00e6ff" font-size="10.5" font-family="monospace" text-anchor="middle" font-weight="bold">HPBW: ${fwhmVal.toFixed(2)} ${unit}</text>`;
+          svg += `<line x1="${px1.toFixed(1)}" y1="${(hpY - 5).toFixed(1)}" x2="${px1.toFixed(1)}" y2="${(hpY + 5).toFixed(1)}" stroke="#004499" stroke-width="1.6"/>`;
+          svg += `<line x1="${px2.toFixed(1)}" y1="${(hpY - 5).toFixed(1)}" x2="${px2.toFixed(1)}" y2="${(hpY + 5).toFixed(1)}" stroke="#004499" stroke-width="1.6"/>`;
+          svg += `<line x1="${px1.toFixed(1)}" y1="${hpY.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${hpY.toFixed(1)}" stroke="#004499" stroke-width="1.6"/>`;
         }
       }
 
-      // Peak Pointing Squint Marker
-      if (data.center !== undefined) {
-        const pcx = mapX(data.center);
-        svg += `<line x1="${pcx}" y1="${pad.top}" x2="${pcx}" y2="${mapY(isDb ? 0 : 1.0)}" stroke="#ff4081" stroke-width="1.4" stroke-dasharray="3,2"/>`;
-        svg += `<circle cx="${pcx}" cy="${mapY(isDb ? 0 : 1.0)}" r="4" fill="#ff4081"/>`;
-        if (Math.abs(data.center) > 1e-4) {
-          svg += `<text x="${pcx}" y="${pad.top + 12}" fill="#ff4081" font-size="10" font-family="monospace" text-anchor="middle">Squint: ${data.center > 0 ? '+' : ''}${data.center.toFixed(2)} ${unit}</text>`;
-        }
-      }
-
-      // First Sidelobe Indicator (if detected)
-      if (data.sidelobe && data.sidelobe.hasSidelobe) {
+      // Genuine first sidelobe marker (only when detected above noise floor)
+      if (data.sidelobe && data.sidelobe.hasSidelobe && data.sidelobe.lobeX !== null) {
         const plx = mapX(data.sidelobe.lobeX);
-        const ply = mapY(isDb ? data.sidelobe.sllDb : (data.sidelobe.lobePower / peakRaw));
-        svg += `<circle cx="${plx}" cy="${ply}" r="4.5" fill="#ffb300" stroke="#0a0d14" stroke-width="1.5"/>`;
-        svg += `<text x="${plx}" y="${ply - 8}" fill="#ffb300" font-size="10" font-family="monospace" text-anchor="middle" font-weight="bold">SLL: ${data.sidelobe.sllDb.toFixed(1)} dB</text>`;
+        let plyVal;
+        if (scale === 'db') plyVal = BeamEngine.powerToDb(data.sidelobe.lobePower, peakPower, floorDb);
+        else if (scale === 'normalized') plyVal = data.sidelobe.lobePower / peakPower;
+        else plyVal = responseType === 'electric_field' ? Math.sqrt(Math.max(0, data.sidelobe.lobePower)) : data.sidelobe.lobePower;
+        const ply = mapY(plyVal);
+        svg += `<circle cx="${plx.toFixed(1)}" cy="${ply.toFixed(1)}" r="3.5" fill="#ffffff" stroke="#6b4400" stroke-width="1.8"/>`;
+        const sAnchor = plx > pad.left + plotW - 95 ? 'end' : (plx < pad.left + 95 ? 'start' : 'middle');
+        svg += `<text x="${plx.toFixed(1)}" y="${Math.max(pad.top + 26, ply - 8).toFixed(1)}" fill="#6b4400" font-size="10.5" font-family='${MONO_FONT}' font-weight="bold" text-anchor="${sAnchor}">SLL ${data.sidelobe.sllDb.toFixed(1)} dB</text>`;
       }
 
-      // Axes Labels
-      svg += `<text x="${pad.left + plotW / 2}" y="${height - 12}" fill="#d1d9e6" font-size="12" font-family="sans-serif" text-anchor="middle">Offset Angular (${unit})</text>`;
-      svg += `<text x="18" y="${pad.top + plotH / 2}" fill="#d1d9e6" font-size="12" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 18 ${pad.top + plotH / 2})">Potencia Relativa (${isDb ? 'dB' : 'Lineal'})</text>`;
+      // Axis labels (never plot offset without unit)
+      const xLabel = `Desplazamiento angular (${unit})`;
+      let yLabel;
+      if (scale === 'db') {
+        yLabel = responseType === 'electric_field' ? '20 log10(|E|/|E|max) [dB]' : 'Potencia relativa [dB]';
+      } else if (scale === 'normalized') {
+        yLabel = 'Potencia normalizada (P / Pmax)';
+      } else {
+        yLabel = responseType === 'electric_field' ? 'Amplitud |E| (RAW)' : 'Respuesta cruda (RAW)';
+      }
 
-      // Gradient definition
-      svg += `<defs>
-        <linearGradient id="dataGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#00e6ff" stop-opacity="0.6"/>
-          <stop offset="100%" stop-color="#00e6ff" stop-opacity="0.0"/>
-        </linearGradient>
-      </defs>`;
+      svg += `<text x="${(pad.left + plotW / 2).toFixed(1)}" y="${height - 10}" fill="#111111" font-size="12.5" font-family='${SERIF_FONT}' text-anchor="middle">${BeamPlotter.escapeXml(xLabel)}</text>`;
+      svg += `<text x="16" y="${(pad.top + plotH / 2).toFixed(1)}" fill="#111111" font-size="12" font-family='${SERIF_FONT}' text-anchor="middle" transform="rotate(-90 16 ${(pad.top + plotH / 2).toFixed(1)})">${BeamPlotter.escapeXml(yLabel)}</text>`;
 
       svg += `</svg>`;
       container.innerHTML = svg;
     },
 
     /**
-     * Render 2D Beam Pattern Map with False-Color Heatmap and Isocontours
+     * Render Residuals Plot (Observed - Fitted, in linear power units).
      */
-    render2DMap: function (canvasElement, mapData, options = {}) {
-      if (!canvasElement) return;
+    renderResiduals: function (container, xArr, residuals, rmsResidual, unit) {
+      if (!container || !xArr || !residuals || xArr.length === 0) return;
+      const width = Math.max(540, Math.min(760, container.clientWidth || 700));
+      const height = 135;
+      const pad = { top: 18, right: 24, bottom: 34, left: 70 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const n = xArr.length;
+      const xMin = xArr[0];
+      const xMax = xArr[n - 1];
+      const xSpan = Math.max(xMax - xMin, 1e-9);
+
+      let maxAbs = 1e-4;
+      for (let i = 0; i < n; i++) {
+        const a = Math.abs(residuals[i]);
+        if (a > maxAbs) maxAbs = a;
+      }
+      const lim = maxAbs * 1.25;
+
+      function mapX(v) { return pad.left + ((v - xMin) / xSpan) * plotW; }
+      function mapY(v) { return pad.top + (1.0 - (v + lim) / (2.0 * lim)) * plotH; }
+
+      const zeroY = mapY(0.0);
+
+      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" class="residuals-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Residuales del ajuste 1D">`;
+      svg += `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="#ffffff" stroke="#222222" stroke-width="1"/>`;
+      svg += `<rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="#ffffff" stroke="#222222" stroke-width="1"/>`;
+      svg += `<line x1="${pad.left}" y1="${zeroY.toFixed(1)}" x2="${pad.left + plotW}" y2="${zeroY.toFixed(1)}" stroke="#666666" stroke-width="1" stroke-dasharray="3,2"/>`;
+
+      let path = '';
+      for (let i = 0; i < n; i++) {
+        const px = mapX(xArr[i]);
+        const py = mapY(residuals[i]);
+        path += (i === 0 ? `M ${px.toFixed(1)} ${py.toFixed(1)}` : ` L ${px.toFixed(1)} ${py.toFixed(1)}`);
+      }
+      svg += `<path d="${path}" fill="none" stroke="#111111" stroke-width="1.2"/>`;
+
+      // Synchronized X ticks
+      const numXTicks = 6;
+      for (let i = 0; i <= numXTicks; i++) {
+        const xv = xMin + (i / numXTicks) * xSpan;
+        const px = mapX(xv);
+        svg += `<line x1="${px.toFixed(1)}" y1="${pad.top + plotH}" x2="${px.toFixed(1)}" y2="${pad.top + plotH + 4}" stroke="#222222" stroke-width="1"/>`;
+        const xFmt = xSpan < 1 ? xv.toFixed(2) : xv.toFixed(1);
+        svg += `<text x="${px.toFixed(1)}" y="${pad.top + plotH + 16}" fill="#222222" font-size="10.5" font-family='${MONO_FONT}' text-anchor="middle">${xFmt}</text>`;
+      }
+
+      const fmtY = function (v) { return Math.abs(v) < 0.01 && v !== 0 ? v.toExponential(1) : v.toFixed(3); };
+      svg += `<text x="${pad.left - 8}" y="${(mapY(maxAbs) + 4).toFixed(1)}" fill="#222222" font-size="10.5" font-family='${MONO_FONT}' text-anchor="end">+${fmtY(maxAbs)}</text>`;
+      svg += `<text x="${pad.left - 8}" y="${(zeroY + 4).toFixed(1)}" fill="#222222" font-size="10.5" font-family='${MONO_FONT}' text-anchor="end">0</text>`;
+      svg += `<text x="${pad.left - 8}" y="${(mapY(-maxAbs) + 4).toFixed(1)}" fill="#222222" font-size="10.5" font-family='${MONO_FONT}' text-anchor="end">-${fmtY(maxAbs)}</text>`;
+
+      svg += `<text x="${pad.left + plotW - 6}" y="${pad.top + 12}" fill="#444444" font-size="10.5" font-family='${MONO_FONT}' text-anchor="end">RMS = ${rmsResidual.toPrecision(3)}</text>`;
+      svg += `<text x="16" y="${(pad.top + plotH / 2).toFixed(1)}" fill="#111111" font-size="11.5" font-family='${SERIF_FONT}' text-anchor="middle" transform="rotate(-90 16 ${(pad.top + plotH / 2).toFixed(1)})">Residual</text>`;
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+    },
+
+    /**
+     * Render 2D Beam Map with graduated axes, colorbar, and dynamic-range-aware contours.
+     * Returns metadata about which contours were drawn.
+     */
+    render2DMap: function (canvasElement, mapData, options) {
+      if (!canvasElement || !mapData) return { drawnContours: [] };
+      const opts = options || {};
       const ctx = canvasElement.getContext('2d');
       const N = mapData.N || 64;
       const Z = mapData.Z;
-      const xRange = mapData.xRange; // [min, max]
-      const yRange = mapData.yRange; // [min, max]
-      const unit = options.unit || 'arcmin';
-      const colormapName = options.colormap || 'radioCyan';
-      const colormap = BeamPlotter.colormaps[colormapName] || BeamPlotter.colormaps.radioCyan;
-      const showContours = options.showContours !== false;
+      const xRange = mapData.xRange;
+      const yRange = mapData.yRange;
+      const unit = opts.unit || 'deg';
+      const scale = opts.scale || 'db';
+      const colormapName = opts.colormap || 'paperInk';
+      const colormap = BeamPlotter.colormaps[colormapName] || BeamPlotter.colormaps.paperInk;
+      const contourFloorDb = typeof mapData.contourFloorDb === 'number' ? mapData.contourFloorDb : -25.0;
 
-      const w = canvasElement.width;
-      const h = canvasElement.height;
-      ctx.clearRect(0, 0, w, h);
+      const W = canvasElement.width;
+      const H = canvasElement.height;
+      const pad = { top: 20, right: 94, bottom: 52, left: 68 };
+      const plotSize = Math.min(W - pad.left - pad.right, H - pad.top - pad.bottom);
+      const plotX = pad.left;
+      const plotY = pad.top;
 
-      // 1. Draw heatmap onto canvas
-      const imgData = ctx.createImageData(N, N);
-      let zMax = -Infinity;
+      // Clear background to clean white paper
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#222222';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+
+      let zMax = -Infinity, zMin = Infinity;
       for (let i = 0; i < N * N; i++) {
         if (Z[i] > zMax) zMax = Z[i];
+        if (Z[i] < zMin) zMin = Z[i];
       }
       if (zMax <= 0) zMax = 1.0;
 
-      for (let j = 0; j < N; j++) {
-        for (let i = 0; i < N; i++) {
-          const idx = j * N + i;
-          const norm = Math.max(0, Math.min(1, Z[idx] / zMax));
-          // Color lookup
-          const rgbStr = colormap(norm);
-          // Parse rgb(r, g, b)
-          const rgbMatch = rgbStr.match(/\d+/g);
-          const pIdx = (j * N + i) * 4;
-          imgData.data[pIdx] = parseInt(rgbMatch[0]);
-          imgData.data[pIdx + 1] = parseInt(rgbMatch[1]);
-          imgData.data[pIdx + 2] = parseInt(rgbMatch[2]);
-          imgData.data[pIdx + 3] = 255;
-        }
-      }
+      const dbFloorMap = -30.0;
 
-      // Upscale onto temporary canvas for smooth bilinear rendering
+      // Build raster image (j=0 is yRange[0] bottom -> flip vertically so top row is yRange[1])
       const offscreen = document.createElement('canvas');
       offscreen.width = N;
       offscreen.height = N;
       const offCtx = offscreen.getContext('2d');
+      const imgData = offCtx.createImageData(N, N);
+
+      for (let j = 0; j < N; j++) {
+        const flippedJ = N - 1 - j;
+        for (let i = 0; i < N; i++) {
+          const val = Z[j * N + i];
+          let t;
+          if (scale === 'db') {
+            const db = BeamEngine.powerToDb(val, zMax, dbFloorMap);
+            t = (db - dbFloorMap) / (0.0 - dbFloorMap);
+          } else {
+            t = (val - Math.max(0, zMin)) / Math.max(zMax - Math.max(0, zMin), 1e-12);
+          }
+          const rgb = colormap(t);
+          const pIdx = (flippedJ * N + i) * 4;
+          imgData.data[pIdx] = rgb[0];
+          imgData.data[pIdx + 1] = rgb[1];
+          imgData.data[pIdx + 2] = rgb[2];
+          imgData.data[pIdx + 3] = 255;
+        }
+      }
       offCtx.putImageData(imgData, 0, 0);
 
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(offscreen, 0, 0, w, h);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(offscreen, plotX, plotY, plotSize, plotSize);
 
-      // Coordinate mapping to canvas pixels
-      function toPx(xVal, yVal) {
-        const px = ((xVal - xRange[0]) / (xRange[1] - xRange[0])) * w;
-        const py = (1.0 - (yVal - yRange[0]) / (yRange[1] - yRange[0])) * h;
+      function toPx(xv, yv) {
+        const px = plotX + ((xv - xRange[0]) / Math.max(xRange[1] - xRange[0], 1e-9)) * plotSize;
+        const py = plotY + (1.0 - (yv - yRange[0]) / Math.max(yRange[1] - yRange[0], 1e-9)) * plotSize;
         return { x: px, y: py };
       }
 
-      // 2. Draw Crosshair & Centroid
+      // Clip overlays strictly inside plot box
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(plotX, plotY, plotSize, plotSize);
+      ctx.clip();
+
+      // Nominal boresight (0, 0) crosshair
+      if (xRange[0] <= 0 && xRange[1] >= 0 && yRange[0] <= 0 && yRange[1] >= 0) {
+        const zeroP = toPx(0, 0);
+        ctx.strokeStyle = colormapName === 'paperInkInv' ? 'rgba(255,255,255,0.45)' : 'rgba(60,60,60,0.45)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(plotX, zeroP.y);
+        ctx.lineTo(plotX + plotSize, zeroP.y);
+        ctx.moveTo(zeroP.x, plotY);
+        ctx.lineTo(zeroP.x, plotY + plotSize);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
       const cx = mapData.cx || 0.0;
       const cy = mapData.cy || 0.0;
       const centerP = toPx(cx, cy);
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([3, 3]);
-      // Horizontal & vertical crosshairs through boresight (0,0)
-      const zeroP = toPx(0, 0);
-      ctx.beginPath();
-      ctx.moveTo(0, zeroP.y);
-      ctx.lineTo(w, zeroP.y);
-      ctx.moveTo(zeroP.x, 0);
-      ctx.lineTo(zeroP.x, h);
-      ctx.stroke();
+      // Draw contour ellipses ONLY above measurement floor
+      const drawnContours = [];
+      if (mapData.majFwhm && mapData.minFwhm) {
+        const scaleX = plotSize / Math.max(xRange[1] - xRange[0], 1e-9);
+        const scaleY = plotSize / Math.max(yRange[1] - yRange[0], 1e-9);
+        const paRad = ((mapData.paDegRaw || 0) * Math.PI) / 180.0;
 
-      // Peak centroid marker
-      ctx.setLineDash([]);
-      ctx.strokeStyle = '#ff4081';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(centerP.x, centerP.y, 5, 0, 2 * Math.PI);
-      ctx.stroke();
-
-      // 3. Draw Isocontour Ellipses (-3 dB, -10 dB, -20 dB)
-      if (showContours && mapData.majFwhm && mapData.minFwhm) {
-        const majFwhm = mapData.majFwhm;
-        const minFwhm = mapData.minFwhm;
-        const paDeg = mapData.paDeg || 0;
-        const paRad = (paDeg * Math.PI) / 180.0;
-
-        const scaleX = w / (xRange[1] - xRange[0]);
-        const scaleY = h / (yRange[1] - yRange[0]);
-        const avgScale = (scaleX + scaleY) / 2.0;
-
-        const contours = [
-          { level: '-3 dB (HPBW)', factor: 1.0, color: '#00e6ff', width: 2.2, dash: [] },
-          { level: '-10 dB', factor: Math.sqrt(Math.log(10) / Math.LN2), color: '#ffb300', width: 1.5, dash: [4, 4] },
-          { level: '-20 dB', factor: Math.sqrt(Math.log(100) / Math.LN2), color: 'rgba(255, 255, 255, 0.45)', width: 1.2, dash: [2, 3] }
+        const candidates = [
+          { db: -3.01, label: '-3 dB (HPBW)', factor: 1.0, color: '#004499', width: 2.0, dash: [] },
+          { db: -10.0, label: '-10 dB', factor: Math.sqrt(Math.log(10) / Math.LN2), color: colormapName === 'paperInkInv' ? '#ffffff' : '#111111', width: 1.3, dash: [5, 3] },
+          { db: -20.0, label: '-20 dB', factor: Math.sqrt(Math.log(100) / Math.LN2), color: '#6b4400', width: 1.1, dash: [2, 3] }
         ];
 
-        contours.forEach(cnt => {
-          const rMajPx = (majFwhm / 2.0) * cnt.factor * scaleX;
-          const rMinPx = (minFwhm / 2.0) * cnt.factor * scaleY;
-
+        candidates.forEach(function (cnt) {
+          if (cnt.db < contourFloorDb) return;
+          const rMajPx = (mapData.majFwhm / 2.0) * cnt.factor * scaleX;
+          const rMinPx = (mapData.minFwhm / 2.0) * cnt.factor * scaleY;
           ctx.save();
           ctx.translate(centerP.x, centerP.y);
-          ctx.rotate(-paRad); // Screen Y is inverted, so rotation sign matches
+          ctx.rotate(-paRad);
           ctx.beginPath();
-          ctx.ellipse(0, 0, rMajPx, rMinPx, 0, 0, 2 * Math.PI);
+          ctx.ellipse(0, 0, rMajPx, rMinPx, 0, 0, 2.0 * Math.PI);
           ctx.strokeStyle = cnt.color;
           ctx.lineWidth = cnt.width;
           ctx.setLineDash(cnt.dash);
           ctx.stroke();
           ctx.restore();
+          drawnContours.push(cnt.label);
         });
 
-        // 4. Position Angle (PA) Orientation line
-        const rMajLine = (majFwhm / 2.0) * 1.3 * scaleX;
-        ctx.strokeStyle = '#00e6ff';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([3, 2]);
-        ctx.beginPath();
-        ctx.moveTo(centerP.x - rMajLine * Math.cos(-paRad), centerP.y - rMajLine * Math.sin(-paRad));
-        ctx.lineTo(centerP.x + rMajLine * Math.cos(-paRad), centerP.y + rMajLine * Math.sin(-paRad));
-        ctx.stroke();
-        ctx.setLineDash([]);
+        // Major axis orientation line ONLY when PA is non-degenerate
+        if (!mapData.paDegenerate) {
+          const rLine = (mapData.majFwhm / 2.0) * 1.25 * scaleX;
+          ctx.strokeStyle = '#004499';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(centerP.x - rLine * Math.cos(-paRad), centerP.y - rLine * Math.sin(-paRad));
+          ctx.lineTo(centerP.x + rLine * Math.cos(-paRad), centerP.y + rLine * Math.sin(-paRad));
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
       }
 
-      // 5. Overlay legend badges
-      ctx.fillStyle = 'rgba(10, 13, 20, 0.82)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.lineWidth = 1;
+      // Fit center "+" mark in crimson
+      ctx.strokeStyle = '#990000';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.roundRect(10, 10, 185, 72, 4);
-      ctx.fill();
+      ctx.moveTo(centerP.x - 6, centerP.y);
+      ctx.lineTo(centerP.x + 6, centerP.y);
+      ctx.moveTo(centerP.x, centerP.y - 6);
+      ctx.lineTo(centerP.x, centerP.y + 6);
       ctx.stroke();
 
-      ctx.font = '10.5px monospace';
-      ctx.fillStyle = '#00e6ff';
-      ctx.fillText(`-3 dB: HPBW (${mapData.majFwhm ? mapData.majFwhm.toFixed(2) : '--'} ${unit})`, 20, 28);
-      ctx.fillStyle = '#ffb300';
-      ctx.fillText(`-10 dB Contour`, 20, 46);
-      ctx.fillStyle = '#d1d9e6';
-      ctx.fillText(`PA: ${mapData.paDeg !== undefined ? mapData.paDeg.toFixed(1) + '°' : '--'}`, 20, 64);
+      ctx.restore();
+
+      // Crisp plot frame border
+      ctx.strokeStyle = '#222222';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(plotX + 0.5, plotY + 0.5, plotSize - 1, plotSize - 1);
+
+      // Graduated X and Y ticks
+      ctx.fillStyle = '#111111';
+      ctx.font = '11px "Courier New", Courier, monospace';
+      const ticks = 4;
+      const xSpan = xRange[1] - xRange[0];
+      const ySpan = yRange[1] - yRange[0];
+
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= ticks; i++) {
+        const xv = xRange[0] + (i / ticks) * xSpan;
+        const px = plotX + (i / ticks) * plotSize;
+        ctx.beginPath();
+        ctx.moveTo(px, plotY + plotSize);
+        ctx.lineTo(px, plotY + plotSize + 5);
+        ctx.stroke();
+        ctx.fillText(xSpan < 1 ? xv.toFixed(2) : xv.toFixed(1), px, plotY + plotSize + 18);
+      }
+
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= ticks; i++) {
+        const yv = yRange[0] + (i / ticks) * ySpan;
+        const py = plotY + plotSize - (i / ticks) * plotSize;
+        ctx.beginPath();
+        ctx.moveTo(plotX - 5, py);
+        ctx.lineTo(plotX, py);
+        ctx.stroke();
+        ctx.fillText(ySpan < 1 ? yv.toFixed(2) : yv.toFixed(1), plotX - 8, py + 4);
+      }
+
+      // Axis labels with units
+      ctx.font = '12.5px Georgia, "Times New Roman", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`ΔX (${unit})`, plotX + plotSize / 2, H - 10);
+
+      ctx.save();
+      ctx.translate(16, plotY + plotSize / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(`ΔY (${unit})`, 0, 0);
+      ctx.restore();
+
+      // Right vertical colorbar
+      const cbX = plotX + plotSize + 18;
+      const cbW = 14;
+      for (let y = 0; y < plotSize; y++) {
+        const t = 1.0 - y / (plotSize - 1);
+        const rgb = colormap(t);
+        ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+        ctx.fillRect(cbX, plotY + y, cbW, 1);
+      }
+      ctx.strokeStyle = '#222222';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cbX + 0.5, plotY + 0.5, cbW - 1, plotSize - 1);
+
+      ctx.fillStyle = '#111111';
+      ctx.font = '10.5px "Courier New", Courier, monospace';
+      ctx.textAlign = 'left';
+      const cbLabels = scale === 'db'
+        ? [{ t: 1.0, lbl: '0 dB' }, { t: 0.667, lbl: '-10 dB' }, { t: 0.333, lbl: '-20 dB' }, { t: 0.0, lbl: '-30 dB' }]
+        : [{ t: 1.0, lbl: '1.0' }, { t: 0.5, lbl: '0.5' }, { t: 0.0, lbl: '0.0' }];
+      cbLabels.forEach(function (item) {
+        const py = plotY + (1.0 - item.t) * plotSize;
+        ctx.beginPath();
+        ctx.moveTo(cbX + cbW, py);
+        ctx.lineTo(cbX + cbW + 4, py);
+        ctx.stroke();
+        ctx.fillText(item.lbl, cbX + cbW + 7, Math.max(plotY + 9, Math.min(plotY + plotSize, py + 3)));
+      });
+
+      return { drawnContours: drawnContours, contourFloorDb: contourFloorDb };
     },
 
     /**
-     * Render Residuals Plot (Observed - Fitted)
+     * Render Deconvolution Right-Triangle Diagram (monochrome datasheet).
      */
-    renderResiduals: function (container, xArr, residuals, unit = 'arcmin') {
+    renderDeconvolutionDiagram: function (container, obsFwhm, srcFwhm, res, unit) {
       if (!container) return;
-      const width = container.clientWidth || 720;
-      const height = 140;
-      const pad = { top: 15, right: 35, bottom: 35, left: 65 };
-      const plotW = width - pad.left - pad.right;
-      const plotH = height - pad.top - pad.bottom;
-
-      const n = xArr.length;
-      if (n === 0) return;
-
-      const xMin = xArr[0];
-      const xMax = xArr[n - 1];
-
-      let maxAbsRes = 0.05;
-      for (let i = 0; i < n; i++) {
-        const absVal = Math.abs(residuals[i]);
-        if (absVal > maxAbsRes) maxAbsRes = absVal;
-      }
-      maxAbsRes *= 1.25;
-
-      function mapX(val) {
-        return pad.left + ((val - xMin) / (xMax - xMin)) * plotW;
-      }
-      function mapY(val) {
-        return pad.top + (1.0 - (val - (-maxAbsRes)) / (2.0 * maxAbsRes)) * plotH;
-      }
-
-      let svg = `<svg viewBox="0 0 ${width} ${height}" class="residuals-svg" xmlns="http://www.w3.org/2000/svg">`;
-      svg += `<rect width="${width}" height="${height}" fill="#0b0f17" rx="4"/>`;
-
-      // Zero line
-      const zeroY = mapY(0.0);
-      svg += `<line x1="${pad.left}" y1="${zeroY}" x2="${pad.left + plotW}" y2="${zeroY}" stroke="rgba(255, 255, 255, 0.3)" stroke-width="1.2"/>`;
-
-      // Residual path
-      let resPath = '';
-      for (let i = 0; i < n; i++) {
-        const px = mapX(xArr[i]);
-        const py = mapY(residuals[i]);
-        resPath += (i === 0 ? `M ${px.toFixed(1)} ${py.toFixed(1)}` : ` L ${px.toFixed(1)} ${py.toFixed(1)}`);
-      }
-      svg += `<path d="${resPath}" fill="none" stroke="#ff4081" stroke-width="1.6"/>`;
-
-      // Points
-      const step = Math.max(1, Math.floor(n / 40));
-      for (let i = 0; i < n; i += step) {
-        svg += `<circle cx="${mapX(xArr[i]).toFixed(1)}" cy="${mapY(residuals[i]).toFixed(1)}" r="2" fill="#ff4081"/>`;
-      }
-
-      // Labels
-      svg += `<text x="${pad.left - 8}" y="${mapY(maxAbsRes / 1.25) + 3}" fill="#8a99ad" font-size="10" font-family="monospace" text-anchor="end">+${(maxAbsRes / 1.25).toFixed(2)}</text>`;
-      svg += `<text x="${pad.left - 8}" y="${zeroY + 3}" fill="#8a99ad" font-size="10" font-family="monospace" text-anchor="end">0.0</text>`;
-      svg += `<text x="${pad.left - 8}" y="${mapY(-maxAbsRes / 1.25) + 3}" fill="#8a99ad" font-size="10" font-family="monospace" text-anchor="end">-${(maxAbsRes / 1.25).toFixed(2)}</text>`;
-      svg += `<text x="18" y="${pad.top + plotH / 2}" fill="#8a99ad" font-size="10" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 18 ${pad.top + plotH / 2})">Residual</text>`;
-
-      svg += `</svg>`;
-      container.innerHTML = svg;
-    },
-
-    /**
-     * Render Deconvolution Right-Triangle Geometry Diagram
-     */
-    renderDeconvolutionDiagram: function (container, obsFwhm, srcFwhm, beamFwhm, unit = 'arcmin') {
-      if (!container) return;
-      const width = container.clientWidth || 400;
+      const width = Math.max(360, Math.min(540, container.clientWidth || 460));
       const height = 240;
 
-      let svg = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">`;
-      svg += `<rect width="${width}" height="${height}" fill="#0d121d" rx="6" stroke="rgba(255,255,255,0.08)"/>`;
+      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Geometría de desconvolución cuadrática">`;
+      svg += `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="#ffffff" stroke="#222222" stroke-width="1"/>`;
 
-      const pOrigin = { x: 70, y: height - 50 };
-      const maxLeg = 140;
-      const hypVal = obsFwhm > 0 ? obsFwhm : 1;
-      const legX = (beamFwhm / hypVal) * maxLeg;
-      const legY = (srcFwhm / hypVal) * maxLeg;
+      if (!res || !res.valid) {
+        svg += `<text x="${width / 2}" y="${height / 2 - 12}" fill="#990000" font-size="13" font-family='${MONO_FONT}' font-weight="bold" text-anchor="middle">NOT_EVALUABLE</text>`;
+        svg += `<text x="${width / 2}" y="${height / 2 + 12}" fill="#333333" font-size="12" font-family='${MONO_FONT}' text-anchor="middle">θ_obs (${obsFwhm.toFixed(2)} ${BeamPlotter.escapeXml(unit)}) ≤ θ_src (${srcFwhm.toFixed(2)} ${BeamPlotter.escapeXml(unit)})</text>`;
+        svg += `<text x="${width / 2}" y="${height / 2 + 32}" fill="#555555" font-size="11.5" font-family='${SERIF_FONT}' text-anchor="middle">Sin solución real para √(θ_obs² − θ_src²).</text>`;
+        svg += `</svg>`;
+        container.innerHTML = svg;
+        return;
+      }
 
-      const pBeam = { x: pOrigin.x + legX, y: pOrigin.y };
-      const pSrc = { x: pOrigin.x, y: pOrigin.y - legY };
+      const beamFwhm = res.beamFwhm;
+      const hyp = Math.max(obsFwhm, 1e-6);
+      const maxLeg = 145;
+      const legX = Math.max(24, (beamFwhm / hyp) * maxLeg);
+      const legY = Math.max(24, (srcFwhm / hyp) * maxLeg);
 
-      // Right triangle fill
-      svg += `<polygon points="${pOrigin.x},${pOrigin.y} ${pBeam.x},${pBeam.y} ${pOrigin.x},${pSrc.y}" fill="rgba(0, 230, 255, 0.08)" stroke="#00e6ff" stroke-width="2"/>`;
+      const ox = Math.round(width * 0.34);
+      const oy = height - 48;
+      const pBeam = { x: ox + legX, y: oy };
+      const pSrc = { x: ox, y: oy - legY };
 
-      // Right angle square marker
-      const sq = 12;
-      svg += `<polyline points="${pOrigin.x},${pOrigin.y - sq} ${pOrigin.x + sq},${pOrigin.y - sq} ${pOrigin.x + sq},${pOrigin.y}" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>`;
+      svg += `<text x="${width / 2}" y="22" fill="#111111" font-size="12.5" font-family='${SERIF_FONT}' text-anchor="middle">Relación cuadrática: θ_obs² = θ_beam² + θ_src²</text>`;
 
-      // Hypotenuse (Observed scan FWHM)
-      svg += `<line x1="${pBeam.x}" y1="${pBeam.y}" x2="${pOrigin.x}" y2="${pSrc.y}" stroke="#ffb300" stroke-width="2.5" stroke-dasharray="4,3"/>`;
+      // Right triangle fill (subtle paper tint)
+      svg += `<polygon points="${ox},${oy} ${pBeam.x.toFixed(1)},${pBeam.y.toFixed(1)} ${ox},${pSrc.y.toFixed(1)}" fill="#f4f3ee" stroke="none"/>`;
 
-      // Labels
-      svg += `<text x="${(pOrigin.x + pBeam.x) / 2}" y="${pOrigin.y + 20}" fill="#00e6ff" font-size="11.5" font-family="monospace" text-anchor="middle" font-weight="bold">θ_beam = ${beamFwhm.toFixed(2)} ${unit}</text>`;
-      svg += `<text x="${pOrigin.x - 12}" y="${(pOrigin.y + pSrc.y) / 2}" fill="#ff4081" font-size="11.5" font-family="monospace" text-anchor="end" font-weight="bold">θ_src = ${srcFwhm.toFixed(2)} ${unit}</text>`;
+      // Right-angle marker
+      const sq = Math.min(12, legX * 0.35, legY * 0.35);
+      svg += `<polyline points="${ox},${(oy - sq).toFixed(1)} ${(ox + sq).toFixed(1)},${(oy - sq).toFixed(1)} ${(ox + sq).toFixed(1)},${oy}" fill="none" stroke="#555555" stroke-width="1"/>`;
 
-      const midHyp = { x: (pBeam.x + pOrigin.x) / 2 + 10, y: (pBeam.y + pSrc.y) / 2 - 8 };
-      svg += `<text x="${midHyp.x}" y="${midHyp.y}" fill="#ffb300" font-size="12" font-family="monospace" font-weight="bold">θ_obs = ${obsFwhm.toFixed(2)} ${unit}</text>`;
+      // Catheti & Hypotenuse
+      svg += `<line x1="${ox}" y1="${oy}" x2="${pBeam.x.toFixed(1)}" y2="${pBeam.y.toFixed(1)}" stroke="#004499" stroke-width="2.2"/>`;
+      svg += `<line x1="${ox}" y1="${oy}" x2="${ox}" y2="${pSrc.y.toFixed(1)}" stroke="#111111" stroke-width="2"/>`;
+      svg += `<line x1="${pBeam.x.toFixed(1)}" y1="${pBeam.y.toFixed(1)}" x2="${ox}" y2="${pSrc.y.toFixed(1)}" stroke="#6b4400" stroke-width="2" stroke-dasharray="5,3"/>`;
 
-      svg += `<text x="${width / 2}" y="25" fill="#d1d9e6" font-size="12" font-family="sans-serif" text-anchor="middle">Relación Pitagórica Cuadrática: θ_obs² = θ_beam² + θ_src²</text>`;
+      // Non-overlapping labels
+      svg += `<text x="${((ox + pBeam.x) / 2).toFixed(1)}" y="${oy + 20}" fill="#004499" font-size="11.5" font-family='${MONO_FONT}' font-weight="bold" text-anchor="middle">θ_beam = ${beamFwhm.toFixed(2)} ${BeamPlotter.escapeXml(unit)}</text>`;
+      svg += `<text x="${ox - 10}" y="${((oy + pSrc.y) / 2 + 4).toFixed(1)}" fill="#111111" font-size="11.5" font-family='${MONO_FONT}' text-anchor="end">θ_src = ${srcFwhm.toFixed(2)} ${BeamPlotter.escapeXml(unit)}</text>`;
+      svg += `<text x="${((ox + pBeam.x) / 2 + 12).toFixed(1)}" y="${((oy + pSrc.y) / 2 - 6).toFixed(1)}" fill="#6b4400" font-size="11.5" font-family='${MONO_FONT}' font-weight="bold" text-anchor="start">θ_obs = ${obsFwhm.toFixed(2)} ${BeamPlotter.escapeXml(unit)}</text>`;
 
       svg += `</svg>`;
       container.innerHTML = svg;
