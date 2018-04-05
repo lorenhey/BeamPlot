@@ -3,8 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>BeamPlot — Caracterización de patrones de haz para radiotelescopios</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23243a33'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f5f4ef' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='3' fill='none' stroke='%23f5f4ef' stroke-width='1.2'/%3E%3Cline x1='16' y1='3' x2='16' y2='29' stroke='%23f5f4ef' stroke-width='1'/%3E%3Cline x1='3' y1='16' x2='29' y2='16' stroke='%23f5f4ef' stroke-width='1'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111111'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ffffff' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='3' fill='none' stroke='%23ffffff' stroke-width='1.2'/%3E%3Cline x1='16' y1='3' x2='16' y2='29' stroke='%23ffffff' stroke-width='1'/%3E%3Cline x1='3' y1='16' x2='29' y2='16' stroke='%23ffffff' stroke-width='1'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      var pref = 'system';
+      try {
+        var saved = localStorage.getItem('beamplot-theme');
+        if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
+      } catch (e) {}
+      var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme-pref', pref);
+      document.documentElement.setAttribute('data-resolved-theme', isDark ? 'dark' : 'light');
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -19,10 +32,20 @@
     </div>
     <nav class="obs-nav-band" aria-label="Secciones principales">
       <div class="obs-nav-inner">
-        <a href="#analisis" class="obs-nav-link nav-link active" data-target="tab-workbench" aria-current="page">Análisis 1D / 2D</a>
-        <a href="#desconvolucion" class="obs-nav-link nav-link" data-target="tab-deconv">Desconvolución</a>
-        <a href="#catalogo" class="obs-nav-link nav-link" data-target="tab-catalog">Catálogo</a>
-        <a href="#referencia" class="obs-nav-link nav-link" data-target="tab-theory">Referencia física</a>
+        <div class="obs-nav-links">
+          <a href="#analisis" class="obs-nav-link nav-link active" data-target="tab-workbench" aria-current="page">Análisis 1D / 2D</a>
+          <a href="#desconvolucion" class="obs-nav-link nav-link" data-target="tab-deconv">Desconvolución</a>
+          <a href="#catalogo" class="obs-nav-link nav-link" data-target="tab-catalog">Catálogo</a>
+          <a href="#referencia" class="obs-nav-link nav-link" data-target="tab-theory">Referencia física</a>
+        </div>
+        <div class="theme-switcher" role="group" aria-label="Tema de color">
+          <span class="theme-switcher-label">Tema:</span>
+          <div class="theme-btn-group">
+            <button type="button" class="theme-btn active" data-theme="system" aria-pressed="true">Sistema</button>
+            <button type="button" class="theme-btn" data-theme="dark" aria-pressed="false">Oscuro</button>
+            <button type="button" class="theme-btn" data-theme="light" aria-pressed="false">Claro</button>
+          </div>
+        </div>
       </div>
     </nav>
   </header>
@@ -30,7 +53,7 @@
   <div class="shell-wrap">
     <main>
 
-      <!-- SECTION 1: WORKBENCH 1D / 2D (LEFT STONE RAIL + RIGHT ARCHIVAL SHEET) -->
+      <!-- SECTION 1: WORKBENCH 1D / 2D (LEFT RAIL + RIGHT WORK SURFACE) -->
       <section id="tab-workbench" class="section-panel active">
         <div class="bench-layout">
 
@@ -93,9 +116,9 @@
                 <div class="field-row">
                   <label for="colormap-select">Placa tonal 2D</label>
                   <select id="colormap-select">
-                    <option value="observatoryPine" selected>Verde observatorio</option>
-                    <option value="graphitePlate">Grafito sobre papel</option>
-                    <option value="ochrePlate">Sepia / ocre</option>
+                    <option value="autoGray" selected>Grises (según tema)</option>
+                    <option value="bwPlate">Blanco a negro</option>
+                    <option value="wbPlate">Negro a blanco</option>
                   </select>
                 </div>
 
