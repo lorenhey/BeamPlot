@@ -12,8 +12,11 @@
     {
       id: 'effelsberg-100m',
       name: 'Effelsberg 100 m (banda L, 21 cm)',
+      nameEn: 'Effelsberg 100 m (L-band, 21 cm)',
       shortName: 'Effelsberg 100 m',
+      shortNameEn: 'Effelsberg 100 m',
       organization: 'MPIfR, Alemania',
+      organizationEn: 'MPIfR, Germany',
       diameterM: 100.0,
       frequencyHz: 1.420e9,
       wavelengthM: 0.2111,
@@ -26,13 +29,17 @@
       apertureEfficiency: 0.65,
       noiseSigma: 0.008,
       baseline: 0.002,
-      description: 'Reflector orientable de 100 m en 1.42 GHz. Lóbulo principal casi circular; sirve de referencia para evaluar degeneración de PA cuando θ_maj ≈ θ_min.'
+      description: 'Reflector orientable de 100 m en 1.42 GHz. Lóbulo principal casi circular; sirve de referencia para evaluar degeneración de PA cuando θ_maj ≈ θ_min.',
+      descriptionEn: 'Steerable 100 m dish at 1.42 GHz. Nearly circular main lobe; useful reference for evaluating PA degeneracy when θ_maj ≈ θ_min.'
     },
     {
       id: 'parkes-64m',
       name: 'Parkes 64 m (1.40 GHz)',
+      nameEn: 'Parkes 64 m (1.40 GHz)',
       shortName: 'Parkes 64 m',
+      shortNameEn: 'Parkes 64 m',
       organization: 'CSIRO, Australia',
+      organizationEn: 'CSIRO, Australia',
       diameterM: 64.0,
       frequencyHz: 1.400e9,
       wavelengthM: 0.2141,
@@ -45,13 +52,17 @@
       apertureEfficiency: 0.60,
       noiseSigma: 0.010,
       baseline: 0.002,
-      description: 'Reflector parabólico de 64 m en banda L (1.40 GHz). Referencia típica de haz principal de ~14 arcmin con ligero desvío de apuntamiento.'
+      description: 'Reflector parabólico de 64 m en banda L (1.40 GHz). Referencia típica de haz principal de ~14 arcmin con ligero desvío de apuntamiento.',
+      descriptionEn: '64 m parabolic dish at L-band (1.40 GHz). Typical ~14 arcmin main-beam reference with slight pointing offset.'
     },
     {
       id: 'fast-500m',
       name: 'FAST 500 m (apertura activa 300 m, 1.40 GHz)',
+      nameEn: 'FAST 500 m (300 m active aperture, 1.40 GHz)',
       shortName: 'FAST 500 m',
+      shortNameEn: 'FAST 500 m',
       organization: 'NAOC, China',
+      organizationEn: 'NAOC, China',
       diameterM: 300.0,
       frequencyHz: 1.400e9,
       wavelengthM: 0.2141,
@@ -64,13 +75,17 @@
       apertureEfficiency: 0.68,
       noiseSigma: 0.006,
       baseline: 0.001,
-      description: 'Apertura parabólica iluminada de 300 m dentro del reflector esférico de 500 m. Haz estrecho (~2.9 arcmin) a 1.40 GHz.'
+      description: 'Apertura parabólica iluminada de 300 m dentro del reflector esférico de 500 m. Haz estrecho (~2.9 arcmin) a 1.40 GHz.',
+      descriptionEn: '300 m illuminated parabolic aperture within the 500 m spherical dish. Narrow (~2.9 arcmin) beam at 1.40 GHz.'
     },
     {
       id: 'arecibo-305m',
       name: 'Arecibo 305 m (apertura efectiva 221 m, legado)',
+      nameEn: 'Arecibo 305 m (221 m effective aperture, legacy)',
       shortName: 'Arecibo 305 m',
+      shortNameEn: 'Arecibo 305 m',
       organization: 'NAIC / NSF (1963-2020)',
+      organizationEn: 'NAIC / NSF (1963-2020)',
       diameterM: 221.0,
       frequencyHz: 1.420e9,
       wavelengthM: 0.2111,
@@ -83,13 +98,17 @@
       apertureEfficiency: 0.55,
       noiseSigma: 0.010,
       baseline: 0.002,
-      description: 'Referencia histórica del reflector esférico de 305 m con corrección gregoriana en banda L.'
+      description: 'Referencia histórica del reflector esférico de 305 m con corrección gregoriana en banda L.',
+      descriptionEn: 'Historical reference for the 305 m spherical reflector with Gregorian correction at L-band.'
     },
     {
       id: 'amateur-dish-3m',
       name: 'Parabólica amateur 3 m (HI 1420.4 MHz)',
+      nameEn: '3 m amateur dish (HI 1420.4 MHz)',
       shortName: 'Parabólica 3 m',
+      shortNameEn: '3 m dish',
       organization: 'Docencia / Amateur',
+      organizationEn: 'Teaching / Amateur',
       diameterM: 3.0,
       frequencyHz: 1.4204e9,
       wavelengthM: 0.21106,
@@ -102,13 +121,17 @@
       apertureEfficiency: 0.50,
       noiseSigma: 0.015,
       baseline: 0.004,
-      description: 'Plato de 3 m en línea de hidrógeno (21 cm). Presenta elipticidad medible (4.8° × 4.3°) y error de apuntamiento típico de alimentador descentrado.'
+      description: 'Plato de 3 m en línea de hidrógeno (21 cm). Presenta elipticidad medible (4.8° × 4.3°) y error de apuntamiento típico de alimentador descentrado.',
+      descriptionEn: '3 m dish at the 21 cm hydrogen line. Exhibits measurable ellipticity (4.8° × 4.3°) and off-center feed squint.'
     },
     {
       id: 'horn-antenna-hi',
       name: 'Bocina piramidal HI (21 cm)',
+      nameEn: 'HI pyramidal horn (21 cm)',
       shortName: 'Bocina HI',
+      shortNameEn: 'HI horn',
       organization: 'Calibración / Laboratorio',
+      organizationEn: 'Calibration / Lab',
       diameterM: 0.55,
       frequencyHz: 1.4204e9,
       wavelengthM: 0.21106,
@@ -121,13 +144,17 @@
       apertureEfficiency: 0.78,
       noiseSigma: 0.010,
       baseline: 0.002,
-      description: 'Antena de bocina rectangular piramidal. Fuerte diferencia entre planos E y H (relación axial ~1.30) y lóbulos laterales muy atenuados.'
+      description: 'Antena de bocina rectangular piramidal. Fuerte diferencia entre planos E y H (relación axial ~1.30) y lóbulos laterales muy atenuados.',
+      descriptionEn: 'Pyramidal rectangular horn antenna. Pronounced E/H-plane difference (axis ratio ~1.30) and deeply suppressed sidelobes.'
     },
     {
       id: 'solar-deconvolution-benchmark',
       name: 'Tránsito solar con antena de 15 m (calibración)',
+      nameEn: '15 m solar transit (calibration)',
       shortName: 'Tránsito solar 15 m',
+      shortNameEn: '15 m solar transit',
       organization: 'Caso de calibración',
+      organizationEn: 'Calibration benchmark',
       diameterM: 15.0,
       frequencyHz: 1.420e9,
       wavelengthM: 0.2111,
@@ -141,7 +168,8 @@
       apertureEfficiency: 0.58,
       noiseSigma: 0.012,
       baseline: 0.003,
-      description: 'Barrido solar a 1.42 GHz (diámetro aparente del Sol ≈ 32 arcmin). El perfil medido de 34.5 arcmin se desconvoluciona a un haz intrínseco de 12.9 arcmin.'
+      description: 'Barrido solar a 1.42 GHz (diámetro aparente del Sol ≈ 32 arcmin). El perfil medido de 34.5 arcmin se desconvoluciona a un haz intrínseco de 12.9 arcmin.',
+      descriptionEn: 'Solar scan at 1.42 GHz (apparent solar diameter ≈ 32 arcmin). A 34.5 arcmin measured profile deconvolves to a 12.9 arcmin intrinsic beam.'
     }
   ];
 

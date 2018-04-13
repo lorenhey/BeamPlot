@@ -107,6 +107,7 @@
       const showAiry = Boolean(opts.showAiry);
       const showFit = opts.showFit !== false;
       const unit = opts.unit || 'deg';
+      const isEn = opts.lang === 'en';
 
       const width = Math.max(560, Math.min(860, container.clientWidth || 780));
       const height = opts.height || 320;
@@ -165,7 +166,8 @@
         return pad.top + (1.0 - (clamped - yMin) / (yMax - yMin)) * plotH;
       }
 
-      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" class="beam-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Corte angular 1D del haz">`;
+      const aria1d = isEn ? '1D angular beam cut' : 'Corte angular 1D del haz';
+      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" class="beam-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${aria1d}">`;
       svg += `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="${pal.outerBg}" stroke="${pal.outerStroke}" stroke-width="1"/>`;
       svg += `<rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="${pal.plotBg}" stroke="${pal.plotStroke}" stroke-width="1"/>`;
 
@@ -229,7 +231,7 @@
         svg += `<line x1="${pad.left}" y1="${hpY.toFixed(1)}" x2="${pad.left + plotW}" y2="${hpY.toFixed(1)}" stroke="${pal.halfLine}" stroke-dasharray="5,3" stroke-width="1.1"/>`;
       }
       if (hpY !== null) {
-        const hpText = scale === 'db' ? '-3.01 dB (HPBW)' : (scale === 'normalized' ? '0.50 (HPBW)' : 'media potencia');
+        const hpText = scale === 'db' ? '-3.01 dB (HPBW)' : (scale === 'normalized' ? '0.50 (HPBW)' : (isEn ? 'half power' : 'media potencia'));
         svg += `<text x="${pad.left + plotW - 6}" y="${(hpY - 5).toFixed(1)}" fill="${pal.mutedText}" font-size="10" font-family='${MONO_FONT}' text-anchor="end">${hpText}</text>`;
       }
 
@@ -311,14 +313,14 @@
         svg += `<text x="${plx.toFixed(1)}" y="${Math.max(pad.top + 26, ply - 9).toFixed(1)}" fill="${pal.sllStroke}" font-size="10" font-family='${MONO_FONT}' font-weight="bold" text-anchor="${sAnchor}">SLL ${data.sidelobe.sllDb.toFixed(1)} dB</text>`;
       }
 
-      const xLabel = `Desplazamiento angular (${unit})`;
+      const xLabel = isEn ? `Angular offset (${unit})` : `Desplazamiento angular (${unit})`;
       let yLabel;
       if (scale === 'db') {
-        yLabel = responseType === 'electric_field' ? '20 log10(|E|/|E|max) [dB]' : 'Potencia relativa [dB]';
+        yLabel = responseType === 'electric_field' ? '20 log10(|E|/|E|max) [dB]' : (isEn ? 'Relative power [dB]' : 'Potencia relativa [dB]');
       } else if (scale === 'normalized') {
-        yLabel = 'Potencia normalizada (P / Pmax)';
+        yLabel = isEn ? 'Normalized power (P / Pmax)' : 'Potencia normalizada (P / Pmax)';
       } else {
-        yLabel = responseType === 'electric_field' ? 'Amplitud |E| (RAW)' : 'Respuesta cruda (RAW)';
+        yLabel = responseType === 'electric_field' ? (isEn ? 'Amplitude |E| (RAW)' : 'Amplitud |E| (RAW)') : (isEn ? 'Raw response (RAW)' : 'Respuesta cruda (RAW)');
       }
 
       svg += `<text x="${(pad.left + plotW / 2).toFixed(1)}" y="${height - 10}" fill="${pal.axisText}" font-size="11.5" font-family='${SANS_FONT}' text-anchor="middle">${BeamPlotter.escapeXml(xLabel)}</text>`;
@@ -358,7 +360,9 @@
 
       const zeroY = mapY(0.0);
 
-      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" class="residuals-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Residuales del ajuste 1D">`;
+      const isEnRes = options && options.lang === 'en';
+      const ariaRes = isEnRes ? '1D fit residuals' : 'Residuales del ajuste 1D';
+      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" class="residuals-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${ariaRes}">`;
       svg += `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="${pal.outerBg}" stroke="${pal.outerStroke}" stroke-width="1"/>`;
       svg += `<rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="${pal.plotBg}" stroke="${pal.plotStroke}" stroke-width="1"/>`;
       svg += `<line x1="${pad.left}" y1="${zeroY.toFixed(1)}" x2="${pad.left + plotW}" y2="${zeroY.toFixed(1)}" stroke="${pal.boresight}" stroke-width="1" stroke-dasharray="3,2"/>`;
@@ -645,18 +649,21 @@
      */
     renderDeconvolutionDiagram: function (container, obsFwhm, srcFwhm, res, unit, options) {
       if (!container) return;
+      const isEnDec = options && options.lang === 'en';
       const theme = getResolvedTheme(options);
       const pal = PALETTES[theme];
       const width = Math.max(360, Math.min(580, container.clientWidth || 480));
       const height = 240;
 
-      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Geometría de desconvolución cuadrática">`;
+      const ariaDec = isEnDec ? 'Quadratic deconvolution geometry' : 'Geometría de desconvolución cuadrática';
+      let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${ariaDec}">`;
       svg += `<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" fill="${pal.outerBg}" stroke="${pal.outerStroke}" stroke-width="1"/>`;
 
       if (!res || !res.valid) {
         svg += `<text x="${width / 2}" y="${height / 2 - 12}" fill="${pal.peakStroke}" font-size="13" font-family='${MONO_FONT}' font-weight="bold" text-anchor="middle">NOT_EVALUABLE</text>`;
         svg += `<text x="${width / 2}" y="${height / 2 + 12}" fill="${pal.tickText}" font-size="11.5" font-family='${MONO_FONT}' text-anchor="middle">θ_obs (${obsFwhm.toFixed(2)} ${BeamPlotter.escapeXml(unit)}) ≤ θ_src (${srcFwhm.toFixed(2)} ${BeamPlotter.escapeXml(unit)})</text>`;
-        svg += `<text x="${width / 2}" y="${height / 2 + 32}" fill="${pal.mutedText}" font-size="11" font-family='${SANS_FONT}' text-anchor="middle">Sin solución real para √(θ_obs² − θ_src²).</text>`;
+        const noSol = isEnDec ? 'No real solution for √(θ_obs² − θ_src²).' : 'Sin solución real para √(θ_obs² − θ_src²).';
+        svg += `<text x="${width / 2}" y="${height / 2 + 32}" fill="${pal.mutedText}" font-size="11" font-family='${SANS_FONT}' text-anchor="middle">${noSol}</text>`;
         svg += `</svg>`;
         container.innerHTML = svg;
         return;
@@ -673,7 +680,8 @@
       const pBeam = { x: ox + legX, y: oy };
       const pSrc = { x: ox, y: oy - legY };
 
-      svg += `<text x="${width / 2}" y="22" fill="${pal.axisText}" font-size="12" font-family='${SANS_FONT}' text-anchor="middle">Relación cuadrática: θ_obs² = θ_beam² + θ_src²</text>`;
+      const quadTitle = isEnDec ? 'Quadratic relation: θ_obs² = θ_beam² + θ_src²' : 'Relación cuadrática: θ_obs² = θ_beam² + θ_src²';
+      svg += `<text x="${width / 2}" y="22" fill="${pal.axisText}" font-size="12" font-family='${SANS_FONT}' text-anchor="middle">${quadTitle}</text>`;
 
       svg += `<polygon points="${ox},${oy} ${pBeam.x.toFixed(1)},${pBeam.y.toFixed(1)} ${ox},${pSrc.y.toFixed(1)}" fill="${pal.triFill}" stroke="none"/>`;
 

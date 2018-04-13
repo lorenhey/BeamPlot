@@ -1,3 +1,5 @@
+"""Modelos analíticos de haz (gaussiana 1D/2D y disco de Airy) / Analytical beam models (1D/2D Gaussian and Airy disk)."""
+
 import numpy as np
 from scipy.special import j1
 from beamplot.core.math import gaussian_sigma_from_fwhm

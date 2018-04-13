@@ -1,106 +1,167 @@
 # BeamPlot
 
-[![Deploy BeamPlot to GitHub Pages](https://github.com/lorenhey/BeamPlot/actions/workflows/deploy.yml/badge.svg)](https://github.com/lorenhey/BeamPlot/actions/workflows/deploy.yml)
-[![Web App](https://img.shields.io/badge/web-GitHub%20Pages-004499.svg)](https://lorenhey.github.io/BeamPlot/)
-[![Python Version](https://img.shields.io/badge/python-3.9%2B-333333.svg)](https://www.python.org/)
-[![License: CC0-1.0](https://img.shields.io/badge/License-CC0%201.0-333333.svg)](https://creativecommons.org/publicdomain/zero/1.0/)
-
-**BeamPlot** es una herramienta técnica para visualizar, medir, modelar y documentar patrones de radiación (*primary beam* / *single-dish power pattern*) de radiotelescopios de plato simple.
-
-> *Dado un corte 1D (`offset, response`) o un mapa 2D (`x, y, response`), BeamPlot permite medir centro, HPBW/FWHM, elipticidad, ángulo de posición, cobertura del mapa, residuales y ángulo sólido sin asumir un haz ideal.*
-
-Aplicación web estática: [https://lorenhey.github.io/BeamPlot/](https://lorenhey.github.io/BeamPlot/) (HTML, CSS y JavaScript puros, sin CDNs externos ni dependencias de backend).
+[Español](#español) · [English](#english)
 
 ---
 
-## Alcance y criterios físicos
+## Español
 
-- **Primary beam vs. synthesized beam:** BeamPlot está orientado a patrones de antena *single-dish* y al *primary beam* de elementos individuales. No analiza *dirty beams* ni haces sintetizados interferométricos.
-- **Potencia vs. campo eléctrico:** distingue explícitamente mediciones de potencia (`10 log10(P / P_max)`) de amplitud de campo eléctrico (`20 log10(|E| / |E|_max)`), preservando `-3.0103 dB` como nivel de media potencia (HPBW).
-- **Datos crudos, normalizados y dB:** mantiene separados los modos `RAW`, `NORMALIZED (P / P_max)` y `dB relativo al pico`.
-- **Honestidad geométrica:**
-  - Un corte 1D informa `UNKNOWN` para relación axial, ángulo de posición (PA) y ángulo sólido.
-  - En el límite circular (`|θ_maj - θ_min|` dentro de la tolerancia o incerteza), el ángulo de posición se reporta como `UNDEFINED (límite circular)`.
-  - Los contornos 2D no se trazan por debajo del piso de ruido estimado.
-  - Si un mapa 2D cubre menos de `1.0 FWHM` desde el centro se marca `NOT_EVALUABLE`; por debajo de `1.5 FWHM`, `EVALUABLE_WITH_LIMITATIONS`.
-  - En desconvolución cuadrática de fuentes extendidas (`θ_beam = sqrt(θ_obs² - θ_src²)`), si `θ_obs <= θ_src` el resultado se reporta estrictamente como `NOT_EVALUABLE`.
+Herramienta en Python y banco interactivo web para analizar y ajustar patrones de haz (*primary beam* / *single-dish*) de radiotelescopios de plato simple a partir de cortes 1D y mapas 2D.
 
----
+### Funcionalidades
 
-## Fundamento matemático
+- Lectura de cortes 1D en CSV (`offset,response`) y mapas 2D en FITS o CSV (`x,y,response`).
+- Conversión entre potencia (`10 log10`), amplitud de campo eléctrico (`20 log10`) y escala normalizada.
+- Modelos analíticos: gaussiana 1D, gaussiana elíptica 2D y disco de Airy para apertura circular uniforme.
+- Ajuste por mínimos cuadrados (`scipy.optimize.curve_fit`) para centro, FWHM/HPBW, ángulo de posición y línea de base.
+- Cálculo de ángulo sólido gaussiano y ángulo sólido integrado sobre grilla regular.
+- Desconvolución cuadrática de fuentes extendidas bajo aproximación gaussiana.
+- Verificación de cobertura de mapa (`map_completeness_check`) y degeneración del ángulo de posición en haces circulares (`check_pa_degeneracy`).
+- Exportación de resultados (`BeamPassport`) en JSON y Markdown.
+- Banco interactivo web 100 % offline (`index.html`) con análisis 1D/2D, desconvolución, catálogo de referencia, cambio de idioma (`ES / EN`) y selector de tema.
 
-1. **Apertura circular uniforme (disco de Airy):**
-   - `P(θ) = P_0 * [2 * J_1(u) / u]^2`, con `u = (π * D / λ) * sin(θ)`.
-   - Ancho a mitad de potencia (iluminación uniforme): `HPBW_uniforme ≈ 1.029 * (λ / D) rad`.
-   - Primer nulo: `FNBW ≈ 2.44 * (λ / D) rad`; primer lóbulo lateral: `-17.57 dB`.
-   - En reflectores parabólicos reales con ahusamiento de borde (*edge taper* típico de `-10` a `-12 dB`), el ancho suele desplazarse hacia `~1.15–1.25 * λ / D`, por lo que `1.22 λ/D` no se asume como constante universal.
-2. **Modelo gaussiano elíptico 2D:**
-   - `P(x, y) = A * exp(-0.5 * [(x'/σ_maj)^2 + (y'/σ_min)^2]) + B`, con `FWHM = 2 * sqrt(2 * ln 2) * σ ≈ 2.354820045 * σ` y `θ_maj >= θ_min`.
-3. **Ángulo sólido del haz (`Ω_A`) y directividad ideal:**
-   - Aproximación gaussiana: `Ω_G = (π / (4 * ln 2)) * θ_maj * θ_min ≈ 1.13309 * θ_maj * θ_min [sr]`.
-   - Cota ideal de lóbulo principal: `D_0,ideal = 4π / Ω_G`, `G_dBi = 10 * log10(D_0,ideal)` (evaluada únicamente con cobertura 2D suficiente e informada como aproximación ideal sin *spillover*).
-4. **Desconvolución cuadrática de fuentes extendidas:**
-   - `θ_beam = sqrt(θ_obs^2 - θ_src^2)` bajo aproximación gaussiana equivalente para `θ_obs > θ_src`.
+### Instalación
 
----
-
-## Aplicación web (`index.html`)
-
-La interfaz web permite trabajar directamente en el navegador sin instalación:
-
-- **Carga de archivos propios (CSV / TSV / TXT):** admite tablas 1D (`offset,response`) y 2D (`x,y,response`, regulares o dispersas), pegado directo de tablas y descarga de un archivo CSV de ejemplo.
-- **Vistas de salida:** tabla de mediciones y gráficos vectoriales SVG/Canvas monocromos, reporte en texto plano (`TXT`) y `BeamPassport` en `JSON` descargable.
-- **Calculadora de desconvolución:** evaluación cuadrática de calibradores extendidos (p. ej. tránsito solar de `32 arcmin`) con diagrama geométrico y detección explícita de casos `NOT_EVALUABLE`.
-- **Catálogo de modelos de referencia:** parámetros nominales publicados para Effelsberg 100 m, Parkes 64 m, FAST 500 m, Arecibo 305 m, parabólica amateur 3 m, bocina piramidal HI y tránsito solar con antena de 15 m.
-
----
-
-## Paquete Python (CLI y biblioteca)
-
-### Instalación local
+Requiere Python 3.9 o superior.
 
 ```bash
 git clone https://github.com/lorenhey/BeamPlot.git
 cd BeamPlot
 python -m venv .venv
-source .venv/bin/activate  # En Windows: .venv\Scripts\activate
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -e .
 ```
 
-### Tests unitarios
+Dependencias opcionales:
+
+```bash
+pip install -e ".[test]"   # pytest
+pip install -e ".[gui]"    # PySide6, pyqtgraph
+```
+
+### Uso
+
+#### CLI
+
+```bash
+beamplot demo
+beamplot demo --lang en
+beamplot fit-cut observacion.csv
+```
+
+#### Python
+
+```python
+from beamplot.core.io import read_beam_cut_csv
+from beamplot.models.fitting import fit_gaussian_1d
+
+cut = read_beam_cut_csv("observacion.csv")
+popt, perr = fit_gaussian_1d(cut.offset, cut.response)
+```
+
+#### Banco interactivo web
+
+Abrir `index.html` directamente en un navegador (funciona offline, sin dependencias externas).
+
+### Tests
 
 ```bash
 python -m pytest
 ```
 
-### Comandos CLI
+### Estructura
+
+- `beamplot/core/`: estructuras de datos (`Pydantic`), I/O (`CSV`/`FITS`) y conversiones matemáticas.
+- `beamplot/models/`: funciones de haz (gaussiana 1D/2D, Airy) y rutinas de ajuste.
+- `beamplot/analysis/`: métricas de cobertura, degeneración de PA e integración de ángulo sólido.
+- `beamplot/report/`: exportación de `BeamPassport` (JSON y Markdown).
+- `beamplot/cli/`: interfaz de línea de comandos (`Typer`).
+- `beamplot/gui/`: interfaz de escritorio (`PySide6`).
+- `index.html`, `css/`, `js/`: banco interactivo web offline (gráficos SVG/Canvas, catálogo y desconvolución).
+- `tests/`: pruebas unitarias (`pytest`).
+
+### Licencia
+
+Dominio público — [CC0 1.0 Universal](LICENSE). Las dependencias externas declaradas en `pyproject.toml` conservan sus licencias originales.
+
+---
+
+## English
+
+Python toolkit and interactive web workbench for analyzing and fitting single-dish radio-telescope beam patterns (*primary beam*) from 1D cuts and 2D maps.
+
+### Features
+
+- Loading of 1D cuts in CSV (`offset,response`) and 2D maps in FITS or CSV (`x,y,response`).
+- Conversion between power (`10 log10`), electric field amplitude (`20 log10`), and normalized scale.
+- Analytical models: 1D Gaussian, 2D elliptical Gaussian, and Airy disk for a uniformly illuminated circular aperture.
+- Least-squares fitting (`scipy.optimize.curve_fit`) for beam center, FWHM/HPBW, position angle, and baseline.
+- Analytical Gaussian solid angle and numerical mapped solid angle integration on regular grids.
+- Quadratic extended-source deconvolution under the Gaussian approximation.
+- Map coverage verification (`map_completeness_check`) and position-angle degeneracy checks for circular beams (`check_pa_degeneracy`).
+- Structured export (`BeamPassport`) in JSON and Markdown.
+- 100% offline interactive web workbench (`index.html`) featuring 1D/2D analysis, deconvolution lab, reference instrument catalog, `ES / EN` language switch, and theme selector.
+
+### Installation
+
+Requires Python 3.9 or newer.
 
 ```bash
-# Demostración sintética
-beamplot demo
+git clone https://github.com/lorenhey/BeamPlot.git
+cd BeamPlot
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -e .
+```
 
-# Ajuste de corte angular 1D desde CSV (columnas: offset,response)
+Optional dependencies:
+
+```bash
+pip install -e ".[test]"   # pytest
+pip install -e ".[gui]"    # PySide6, pyqtgraph
+```
+
+### Usage
+
+#### CLI
+
+```bash
+beamplot demo
+beamplot demo --lang en
 beamplot fit-cut observacion.csv
 ```
 
----
+#### Python
 
-## Catálogo de modelos de referencia
+```python
+from beamplot.core.io import read_beam_cut_csv
+from beamplot.models.fitting import fit_gaussian_1d
 
-| Instrumento | Diámetro (D) | Frecuencia (ν) | HPBW mayor | HPBW menor | SLL nominal | Eficiencia (η_A) |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Effelsberg 100 m | 100.00 m | 1.420 GHz | 9.00 arcmin | 8.90 arcmin | -16.2 dB | 65% |
-| Parkes 64 m | 64.00 m | 1.400 GHz | 14.10 arcmin | 13.90 arcmin | -14.5 dB | 60% |
-| FAST 500 m (activa) | 300.00 m | 1.400 GHz | 2.90 arcmin | 2.85 arcmin | -18.0 dB | 68% |
-| Arecibo 305 m (efectiva) | 221.00 m | 1.420 GHz | 3.20 arcmin | 3.15 arcmin | -13.5 dB | 55% |
-| Parabólica amateur 3 m | 3.00 m | 1.420 GHz | 4.80 deg | 4.30 deg | -13.2 dB | 50% |
-| Bocina piramidal HI | 0.55 m | 1.420 GHz | 28.50 deg | 22.00 deg | -22.0 dB | 78% |
-| Tránsito solar 15 m | 15.00 m | 1.420 GHz | 34.50 arcmin | 34.20 arcmin | -15.0 dB | 58% |
+cut = read_beam_cut_csv("observacion.csv")
+popt, perr = fit_gaussian_1d(cut.offset, cut.response)
+```
 
----
+#### Interactive Web Workbench
 
-## Licencia — Dominio Público (CC0 1.0 Universal)
+Open `index.html` directly in a browser (works offline with zero external dependencies).
 
-Toda la obra original de este repositorio (código fuente Python, tests, aplicación web HTML/CSS/JS, ejemplos sintéticos y documentación) se dedica al **dominio público** bajo [Public Domain — CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). El texto legal íntegro figura en el archivo [LICENSE](LICENSE).
+### Tests
 
-Este repositorio no embebe bibliotecas ni activos de terceros. Las dependencias externas declaradas en `pyproject.toml` (`numpy`, `scipy`, `astropy`, `pydantic`, `rich`, `typer` y las opcionales `pyside6`, `pyqtgraph`, `pytest`) se instalan por separado y conservan sus licencias originales.
+```bash
+python -m pytest
+```
+
+### Structure
+
+- `beamplot/core/`: data structures (`Pydantic`), I/O (`CSV`/`FITS`), and mathematical conversions.
+- `beamplot/models/`: beam functions (1D/2D Gaussian, Airy) and fitting routines.
+- `beamplot/analysis/`: map coverage metrics, PA degeneracy check, and solid-angle integration.
+- `beamplot/report/`: `BeamPassport` export (JSON and Markdown).
+- `beamplot/cli/`: command-line interface (`Typer`).
+- `beamplot/gui/`: desktop graphical interface (`PySide6`).
+- `index.html`, `css/`, `js/`: offline interactive web workbench (SVG/Canvas plots, catalog, and deconvolution).
+- `tests/`: unit tests (`pytest`).
+
+### License
+
+Public domain — [CC0 1.0 Universal](LICENSE). External dependencies declared in `pyproject.toml` retain their original licenses.

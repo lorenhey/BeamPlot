@@ -186,14 +186,16 @@
         return {
           valid: false,
           state: 'NOT_EVALUABLE',
-          error: 'Valores de entrada no válidos: se requiere θ_obs > 0 y θ_src >= 0.'
+          error: 'Valores de entrada no válidos: se requiere θ_obs > 0 y θ_src >= 0.',
+          errorEn: 'Invalid input values: requires θ_obs > 0 and θ_src >= 0.'
         };
       }
       if (obsFwhm <= srcFwhm) {
         return {
           valid: false,
           state: 'NOT_EVALUABLE',
-          error: 'θ_obs (' + obsFwhm.toFixed(2) + ') <= θ_src (' + srcFwhm.toFixed(2) + '). Radicando negativo o nulo: la fuente domina el perfil y el haz intrínseco no es evaluable bajo modelo gaussiano.'
+          error: 'θ_obs (' + obsFwhm.toFixed(2) + ') <= θ_src (' + srcFwhm.toFixed(2) + '). Radicando negativo o nulo: la fuente domina el perfil y el haz intrínseco no es evaluable bajo modelo gaussiano.',
+          errorEn: 'θ_obs (' + obsFwhm.toFixed(2) + ') <= θ_src (' + srcFwhm.toFixed(2) + '). Negative or zero radicand: the source dominates the profile and the intrinsic beam is not evaluable under a Gaussian model.'
         };
       }
       const beamFwhm = Math.sqrt(obsFwhm * obsFwhm - srcFwhm * srcFwhm);
@@ -216,7 +218,7 @@
 
     checkMapCompleteness: function (xArr, yArr, cx, cy, majorFwhm, minorFwhm) {
       if (!xArr || !yArr || xArr.length === 0 || majorFwhm <= 0 || minorFwhm <= 0) {
-        return { state: 'NOT_EVALUABLE', maxR: 0, message: 'Sin cobertura 2D suficiente.' };
+        return { state: 'NOT_EVALUABLE', maxR: 0, message: 'Sin cobertura 2D suficiente.', messageEn: 'Insufficient 2D map coverage.' };
       }
       let maxR = 0.0;
       for (let i = 0; i < xArr.length; i++) {
@@ -229,26 +231,29 @@
         return {
           state: 'NOT_EVALUABLE',
           maxR: maxR,
-          message: 'El mapa cubre menos de 1.0 FWHM desde el centro (' + maxR.toFixed(2) + ' FWHM). Sólido de haz, lóbulos y directividad no evaluables.'
+          message: 'El mapa cubre menos de 1.0 FWHM desde el centro (' + maxR.toFixed(2) + ' FWHM). Sólido de haz, lóbulos y directividad no evaluables.',
+          messageEn: 'Map covers less than 1.0 FWHM from center (' + maxR.toFixed(2) + ' FWHM). Solid angle, sidelobes, and directivity are not evaluable.'
         };
       }
       if (maxR < 1.5) {
         return {
           state: 'EVALUABLE_WITH_LIMITATIONS',
           maxR: maxR,
-          message: 'El mapa cubre ' + maxR.toFixed(2) + ' FWHM (< 1.5 FWHM). Métricas de lóbulos laterales y sólido total con limitaciones.'
+          message: 'El mapa cubre ' + maxR.toFixed(2) + ' FWHM (< 1.5 FWHM). Métricas de lóbulos laterales y sólido total con limitaciones.',
+          messageEn: 'Map covers ' + maxR.toFixed(2) + ' FWHM (< 1.5 FWHM). Sidelobe and total solid-angle metrics have limitations.'
         };
       }
       return {
         state: 'EVALUABLE',
         maxR: maxR,
-        message: 'Cobertura de mapa adecuada (' + maxR.toFixed(2) + ' FWHM desde el centro).'
+        message: 'Cobertura de mapa adecuada (' + maxR.toFixed(2) + ' FWHM desde el centro).',
+        messageEn: 'Adequate map coverage (' + maxR.toFixed(2) + ' FWHM from center).'
       };
     },
 
     checkCutCompleteness: function (xArr, center, fwhm) {
       if (!xArr || xArr.length === 0 || fwhm <= 0) {
-        return { state: 'NOT_EVALUABLE', maxR: 0, message: 'Sin cobertura angular válida.' };
+        return { state: 'NOT_EVALUABLE', maxR: 0, message: 'Sin cobertura angular válida.', messageEn: 'No valid angular coverage.' };
       }
       let minX = Infinity, maxX = -Infinity;
       for (let i = 0; i < xArr.length; i++) {
@@ -262,20 +267,23 @@
         return {
           state: 'NOT_EVALUABLE',
           maxR: minSideR,
-          message: 'Corte truncado: cobertura mínima de ' + minSideR.toFixed(2) + ' FWHM a un lado del pico (< 1.0 FWHM).'
+          message: 'Corte truncado: cobertura mínima de ' + minSideR.toFixed(2) + ' FWHM a un lado del pico (< 1.0 FWHM).',
+          messageEn: 'Truncated cut: minimum coverage of ' + minSideR.toFixed(2) + ' FWHM on one side of the peak (< 1.0 FWHM).'
         };
       }
       if (minSideR < 1.5) {
         return {
           state: 'EVALUABLE_WITH_LIMITATIONS',
           maxR: minSideR,
-          message: 'Cobertura lateral de ' + minSideR.toFixed(2) + ' FWHM (< 1.5 FWHM); lóbulos exteriores pueden quedar fuera de ventana.'
+          message: 'Cobertura lateral de ' + minSideR.toFixed(2) + ' FWHM (< 1.5 FWHM); lóbulos exteriores pueden quedar fuera de ventana.',
+          messageEn: 'Lateral coverage of ' + minSideR.toFixed(2) + ' FWHM (< 1.5 FWHM); outer sidelobes may fall outside the window.'
         };
       }
       return {
         state: 'EVALUABLE',
         maxR: minSideR,
-        message: 'Cobertura angular adecuada (' + minSideR.toFixed(2) + ' FWHM a cada lado del centro).'
+        message: 'Cobertura angular adecuada (' + minSideR.toFixed(2) + ' FWHM a cada lado del centro).',
+        messageEn: 'Adequate angular coverage (' + minSideR.toFixed(2) + ' FWHM on each side of center).'
       };
     },
 
@@ -608,7 +616,7 @@
     measureSidelobes: function (xArr, yArr, center, fwhm, baseline, rmsNoise, amplitude) {
       const n = xArr.length;
       if (n < 7 || fwhm <= 0) {
-        return { hasSidelobe: false, state: 'NOT_DETECTED', sllDb: null, lobeX: null, reason: 'Muestras insuficientes.' };
+        return { hasSidelobe: false, state: 'NOT_DETECTED', sllDb: null, lobeX: null, reason: 'Muestras insuficientes.', reasonEn: 'Insufficient samples.' };
       }
 
       const bg = typeof baseline === 'number' ? baseline : 0.0;
@@ -620,7 +628,7 @@
       }
       const netPeak = (typeof amplitude === 'number' && amplitude > 0) ? amplitude : (peakMain - bg);
       if (netPeak <= 0) {
-        return { hasSidelobe: false, state: 'NOT_DETECTED', sllDb: null, lobeX: null, reason: 'Pico neto no positivo.' };
+        return { hasSidelobe: false, state: 'NOT_DETECTED', sllDb: null, lobeX: null, reason: 'Pico neto no positivo.', reasonEn: 'Net peak is non-positive.' };
       }
 
       const excessThresh = Math.max(4.0 * noise, 0.005 * netPeak);
@@ -654,7 +662,8 @@
           state: 'NOT_DETECTED',
           sllDb: null,
           lobeX: null,
-          reason: 'Sin lóbulo lateral detectable por encima del ala gaussiana y piso 4σ.'
+          reason: 'Sin lóbulo lateral detectable por encima del ala gaussiana y piso 4σ.',
+          reasonEn: 'No sidelobe detectable above the Gaussian wing and 4σ floor.'
         };
       }
 
@@ -721,7 +730,8 @@
       if (rows.length < 5) {
         return {
           ok: false,
-          error: 'Se requieren al menos 5 filas numéricas válidas (se encontraron ' + rows.length + ').'
+          error: 'Se requieren al menos 5 filas numéricas válidas (se encontraron ' + rows.length + ').',
+          errorEn: 'At least 5 valid numeric rows are required (found ' + rows.length + ').'
         };
       }
 

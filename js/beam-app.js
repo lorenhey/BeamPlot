@@ -9,6 +9,203 @@
 (function (window) {
   'use strict';
 
+  const I18N = {
+    es: {
+      'meta.title': 'BeamPlot — Caracterización de patrones de haz para radiotelescopios',
+      'header.subtitle': 'Banco de caracterización geométrica de patrones de haz (single-dish / primary beam)',
+      'nav.aria': 'Secciones principales',
+      'nav.workbench': 'Análisis 1D / 2D',
+      'nav.deconv': 'Desconvolución',
+      'nav.catalog': 'Catálogo',
+      'nav.theory': 'Referencia física',
+      'lang.aria': 'Idioma',
+      'lang.label': 'Idioma:',
+      'theme.aria': 'Tema de color',
+      'theme.label': 'Tema:',
+      'theme.system': 'Sistema',
+      'theme.dark': 'Oscuro',
+      'theme.light': 'Claro',
+      'rail.aria': 'Controles de entrada y modelo',
+      'rail.s1.heading': '1. Entrada y escala',
+      'rail.file.label': 'Archivo CSV / TSV / TXT',
+      'rail.paste': 'Pegar CSV',
+      'rail.sample1d': 'Ejemplo 1D',
+      'rail.sample2d': 'Ejemplo 2D',
+      'rail.download1d': 'Bajar CSV 1D',
+      'rail.paste.label': 'Pegar filas numéricas',
+      'rail.paste.btn': 'Analizar tabla',
+      'rail.unit.label': 'Unidad angular',
+      'rail.unit.deg': 'deg (grados)',
+      'rail.unit.arcmin': 'arcmin (minutos de arco)',
+      'rail.unit.arcsec': 'arcsec (segundos de arco)',
+      'rail.unit.rad': 'rad (radianes)',
+      'rail.resp.label': 'Tipo de respuesta',
+      'rail.resp.power': 'Potencia P (10 log10)',
+      'rail.resp.efield': 'Campo eléctrico |E| (20 log10)',
+      'rail.scale.label': 'Escala de visualización',
+      'rail.scale.db': 'dB relativo al pico',
+      'rail.scale.norm': 'Potencia normalizada (0–1)',
+      'rail.scale.raw': 'Respuesta cruda (RAW)',
+      'rail.cmap.label': 'Placa tonal 2D',
+      'rail.cmap.auto': 'Grises (según tema)',
+      'rail.cmap.bw': 'Blanco a negro',
+      'rail.cmap.wb': 'Negro a blanco',
+      'rail.check.fit': 'Superponer ajuste gaussiano 1D',
+      'rail.check.airy': 'Comparar con disco de Airy',
+      'rail.s2.heading': '2. Instrumentos de referencia',
+      'rail.s3.heading': '3. Parámetros del modelo',
+      'rail.locked': 'Bloqueados mientras se analiza un archivo medido. Seleccioná un instrumento arriba para reactivarlos.',
+      'rail.slider.maj': 'HPBW mayor (&theta;<sub>maj</sub>)',
+      'rail.slider.min': 'HPBW menor (&theta;<sub>min</sub>)',
+      'rail.slider.pa': 'Ángulo de posición (PA)',
+      'rail.slider.sqx': 'Squint &Delta;x',
+      'rail.slider.sqy': 'Squint &Delta;y',
+      'rail.slider.noise': 'Ruido RMS (&sigma;)',
+      'rail.slider.diam': 'Apertura D (Airy)',
+      'rail.btn.reset': 'Restablecer',
+      'rail.btn.reseed': 'Nueva semilla',
+      'toolbar.view.aria': 'Modo de visualización',
+      'toolbar.view.visual': 'Gráficos y tabla',
+      'toolbar.view.text': 'Reporte TXT',
+      'toolbar.view.json': 'BeamPassport JSON',
+      'toolbar.export': 'Exportar:',
+      'panel.cut.heading': 'Corte angular 1D y ajuste de modelos',
+      'legend.data': 'Datos',
+      'legend.fit': 'Ajuste gaussiano 1D',
+      'legend.airy': 'Disco de Airy uniforme (ref.)',
+      'legend.peak': 'Centro ajustado (x<sub>0</sub>)',
+      'panel.res.heading': 'Residuales del ajuste 1D (Z<sub>obs</sub> &minus; Z<sub>fit</sub>)',
+      'panel.res.caption': 'Residuales en unidades lineales de potencia respecto de la gaussiana ajustada. Las estructuras sistemáticas por encima del ruido revelan coma, asimetrías o lóbulos secundarios.',
+      'panel.map.heading': 'Mapa bidimensional 2D e isocontornos',
+      'panel.map.unavailable': '<strong>Mapa 2D no disponible:</strong> el archivo cargado contiene únicamente un corte 1D (<code>offset, response</code>). Un perfil unidimensional no permite reconstruir un mapa 2D ni determinar relación axial, PA o ángulo sólido.',
+      'panel.metrics.heading': 'Planilla de mediciones geométricas',
+      'table.col.quantity': 'Magnitud',
+      'table.col.value': 'Valor',
+      'table.col.def': 'Definición / criterio',
+      'panel.txt.heading': 'Reporte en texto plano',
+      'panel.json.heading': 'BeamPassport (JSON)',
+      'deconv.heading': 'Desconvolución cuadrática de fuente extendida',
+      'deconv.intro': 'Al calibrar el haz barriendo una fuente astronómica cuyo diámetro angular &theta;<sub>src</sub> no es despreciable frente al haz del radiotelescopio (por ejemplo, el Sol &approx; 32 arcmin o la Luna &approx; 31 arcmin), el perfil observado resulta de la convolución entre haz y fuente. Bajo aproximación gaussiana equivalente: <code>&theta;_beam = &radic;(&theta;_obs&sup2; &minus; &theta;_src&sup2;)</code>.',
+      'deconv.box.title': 'Parámetros de medición',
+      'deconv.obs.label': 'FWHM observado en el barrido (&theta;<sub>obs</sub>)',
+      'deconv.src.label': 'Diámetro angular de la fuente (&theta;<sub>src</sub>)',
+      'deconv.unit.label': 'Unidad angular',
+      'deconv.cases.title': 'Casos de prueba:',
+      'deconv.case.solar': 'Tránsito solar 15 m (34.5&prime; / 32.0&prime;)',
+      'deconv.case.exact': 'Caso exacto 3-4-5 (10.0&prime; / 6.0&prime; &rarr; 8.0&prime;)',
+      'deconv.case.invalid': 'Caso no evaluable (28.0&prime; &le; 32.0&prime;)',
+      'deconv.col.result': 'Resultado',
+      'deconv.col.value': 'Valor',
+      'deconv.caption': '<strong>Criterio de validez:</strong> si &theta;<sub>obs</sub> &le; &theta;<sub>src</sub>, el radicando es negativo o nulo y la desconvolución se informa estrictamente como <code>NOT_EVALUABLE</code>. Asimismo, cuando &theta;<sub>src</sub> corresponde a un disco uniforme (como el Sol) y no a una gaussiana, esta expresión es una aproximación de primer orden que se degrada si &theta;<sub>src</sub> &gt; &theta;<sub>beam</sub>.',
+      'catalog.heading': 'Catálogo de instrumentos de referencia',
+      'catalog.intro': 'Parámetros nominales publicados para radiotelescopios single-dish y casos docentes. Al hacer clic en <em>Cargar</em> se abre el modelo analítico correspondiente en la vista de análisis 1D/2D. Estos registros son referencias paramétricas y no sustituyen archivos FITS crudos de cada observatorio.',
+      'catalog.col.instrument': 'Instrumento',
+      'catalog.col.diam': 'Diámetro D',
+      'catalog.col.freq': 'Frecuencia &nu;',
+      'catalog.col.maj': 'HPBW mayor',
+      'catalog.col.min': 'HPBW menor',
+      'catalog.col.sll': 'SLL nominal',
+      'catalog.col.action': 'Acción'
+    },
+    en: {
+      'meta.title': 'BeamPlot — Single-dish radio-telescope beam pattern characterization',
+      'header.subtitle': 'Geometric characterization workbench for radio-telescope beam patterns (single-dish / primary beam)',
+      'nav.aria': 'Main sections',
+      'nav.workbench': '1D / 2D Analysis',
+      'nav.deconv': 'Deconvolution',
+      'nav.catalog': 'Catalog',
+      'nav.theory': 'Physical Reference',
+      'lang.aria': 'Language',
+      'lang.label': 'Language:',
+      'theme.aria': 'Color theme',
+      'theme.label': 'Theme:',
+      'theme.system': 'System',
+      'theme.dark': 'Dark',
+      'theme.light': 'Light',
+      'rail.aria': 'Input and model controls',
+      'rail.s1.heading': '1. Input and scale',
+      'rail.file.label': 'CSV / TSV / TXT file',
+      'rail.paste': 'Paste CSV',
+      'rail.sample1d': '1D sample',
+      'rail.sample2d': '2D sample',
+      'rail.download1d': 'Download 1D CSV',
+      'rail.paste.label': 'Paste numeric rows',
+      'rail.paste.btn': 'Analyze table',
+      'rail.unit.label': 'Angular unit',
+      'rail.unit.deg': 'deg (degrees)',
+      'rail.unit.arcmin': 'arcmin (arcminutes)',
+      'rail.unit.arcsec': 'arcsec (arcseconds)',
+      'rail.unit.rad': 'rad (radians)',
+      'rail.resp.label': 'Response type',
+      'rail.resp.power': 'Power P (10 log10)',
+      'rail.resp.efield': 'Electric field |E| (20 log10)',
+      'rail.scale.label': 'Display scale',
+      'rail.scale.db': 'dB relative to peak',
+      'rail.scale.norm': 'Normalized power (0–1)',
+      'rail.scale.raw': 'Raw response (RAW)',
+      'rail.cmap.label': '2D tonal plate',
+      'rail.cmap.auto': 'Grayscale (match theme)',
+      'rail.cmap.bw': 'White to black',
+      'rail.cmap.wb': 'Black to white',
+      'rail.check.fit': 'Overlay 1D Gaussian fit',
+      'rail.check.airy': 'Compare with Airy disk',
+      'rail.s2.heading': '2. Reference instruments',
+      'rail.s3.heading': '3. Model parameters',
+      'rail.locked': 'Locked while analyzing an uploaded file. Select a reference instrument above to re-enable.',
+      'rail.slider.maj': 'Major HPBW (&theta;<sub>maj</sub>)',
+      'rail.slider.min': 'Minor HPBW (&theta;<sub>min</sub>)',
+      'rail.slider.pa': 'Position angle (PA)',
+      'rail.slider.sqx': 'Squint &Delta;x',
+      'rail.slider.sqy': 'Squint &Delta;y',
+      'rail.slider.noise': 'RMS noise (&sigma;)',
+      'rail.slider.diam': 'Aperture D (Airy)',
+      'rail.btn.reset': 'Reset',
+      'rail.btn.reseed': 'New seed',
+      'toolbar.view.aria': 'Display mode',
+      'toolbar.view.visual': 'Plots & table',
+      'toolbar.view.text': 'TXT report',
+      'toolbar.view.json': 'BeamPassport JSON',
+      'toolbar.export': 'Export:',
+      'panel.cut.heading': '1D angular cut and model fit',
+      'legend.data': 'Data',
+      'legend.fit': '1D Gaussian fit',
+      'legend.airy': 'Uniform Airy disk (ref.)',
+      'legend.peak': 'Fitted center (x<sub>0</sub>)',
+      'panel.res.heading': '1D fit residuals (Z<sub>obs</sub> &minus; Z<sub>fit</sub>)',
+      'panel.res.caption': 'Residuals in linear power units relative to the fitted Gaussian. Systematic structures above the noise floor reveal coma, asymmetries, or sidelobes.',
+      'panel.map.heading': '2D beam map and isocontours',
+      'panel.map.unavailable': '<strong>2D map unavailable:</strong> the uploaded file contains only a 1D cut (<code>offset, response</code>). A one-dimensional profile cannot reconstruct a 2D map or determine axis ratio, PA, or solid angle.',
+      'panel.metrics.heading': 'Geometric measurement ledger',
+      'table.col.quantity': 'Quantity',
+      'table.col.value': 'Value',
+      'table.col.def': 'Definition / criterion',
+      'panel.txt.heading': 'Plain-text report',
+      'panel.json.heading': 'BeamPassport (JSON)',
+      'deconv.heading': 'Quadratic extended-source deconvolution',
+      'deconv.intro': 'When calibrating a beam by scanning an astronomical source whose angular diameter &theta;<sub>src</sub> is non-negligible compared to the telescope beam (for example, the Sun &approx; 32 arcmin or the Moon &approx; 31 arcmin), the observed profile is the convolution of beam and source. Under an equivalent Gaussian approximation: <code>&theta;_beam = &radic;(&theta;_obs&sup2; &minus; &theta;_src&sup2;)</code>.',
+      'deconv.box.title': 'Measurement parameters',
+      'deconv.obs.label': 'Observed scan FWHM (&theta;<sub>obs</sub>)',
+      'deconv.src.label': 'Source angular diameter (&theta;<sub>src</sub>)',
+      'deconv.unit.label': 'Angular unit',
+      'deconv.cases.title': 'Test cases:',
+      'deconv.case.solar': '15 m solar transit (34.5&prime; / 32.0&prime;)',
+      'deconv.case.exact': 'Exact 3-4-5 case (10.0&prime; / 6.0&prime; &rarr; 8.0&prime;)',
+      'deconv.case.invalid': 'Not evaluable case (28.0&prime; &le; 32.0&prime;)',
+      'deconv.col.result': 'Result',
+      'deconv.col.value': 'Value',
+      'deconv.caption': '<strong>Validity criterion:</strong> if &theta;<sub>obs</sub> &le; &theta;<sub>src</sub>, the radicand is negative or zero and deconvolution is strictly reported as <code>NOT_EVALUABLE</code>. Likewise, when &theta;<sub>src</sub> represents a uniform disk (such as the Sun) rather than a Gaussian, this expression is a first-order approximation that degrades when &theta;<sub>src</sub> &gt; &theta;<sub>beam</sub>.',
+      'catalog.heading': 'Reference instrument catalog',
+      'catalog.intro': 'Published nominal parameters for single-dish radio telescopes and teaching benchmarks. Clicking <em>Load</em> opens the corresponding analytical model in the 1D/2D analysis view. These entries are parametric references and do not replace raw observatory FITS files.',
+      'catalog.col.instrument': 'Instrument',
+      'catalog.col.diam': 'Diameter D',
+      'catalog.col.freq': 'Frequency &nu;',
+      'catalog.col.maj': 'Major HPBW',
+      'catalog.col.min': 'Minor HPBW',
+      'catalog.col.sll': 'Nominal SLL',
+      'catalog.col.action': 'Action'
+    }
+  };
+
   class BeamApp {
     constructor() {
       this.activeSection = 'tab-workbench';
@@ -21,6 +218,8 @@
       this.displayScale = 'db'; // 'db' | 'normalized' | 'raw'
       this.responseType = 'power'; // 'power' | 'electric_field'
       this.colormap = 'autoGray';
+      this.lang = 'es'; // 'es' | 'en'
+      this.lastFileError = null;
       this.themePref = 'system'; // 'system' | 'dark' | 'light'
       this.resolvedTheme = 'light';
       this.showFit = true;
@@ -56,12 +255,96 @@
     init() {
       this.bindDOMElements();
       this.initTheme();
+      this.initLanguage();
       this.populateCatalogTable();
       this.populateSidebarExamples();
       this.bindEvents();
       this.loadPreset(this.currentPresetId);
       this.updateDeconvolutionLab();
       this.handleInitialHash();
+    }
+
+    t(key) {
+      const dict = I18N[this.lang] || I18N.es;
+      return Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : (I18N.es[key] || key);
+    }
+
+    getPresetName(p) {
+      return (this.lang === 'en' && p.nameEn) ? p.nameEn : p.name;
+    }
+
+    getPresetShortName(p) {
+      return (this.lang === 'en' && p.shortNameEn) ? p.shortNameEn : p.shortName;
+    }
+
+    getPresetOrg(p) {
+      return (this.lang === 'en' && p.organizationEn) ? p.organizationEn : p.organization;
+    }
+
+    getModeLabel(modeKey) {
+      const isEn = this.lang === 'en';
+      if (modeKey === 'reference') return isEn ? 'REFERENCE MODEL (2D + 1D cut)' : 'MODELO DE REFERENCIA (2D + corte 1D)';
+      if (modeKey === 'file_1d') return isEn ? '1D FILE (BeamCut)' : 'ARCHIVO 1D (BeamCut)';
+      if (modeKey === 'file_2d_reg') return isEn ? '2D FILE (regular grid)' : 'ARCHIVO 2D (grilla regular)';
+      if (modeKey === 'file_2d_scat') return isEn ? '2D FILE (scattered samples; fitted on raw samples)' : 'ARCHIVO 2D (muestras dispersas; ajuste sobre muestras crudas)';
+      return modeKey || '';
+    }
+
+    initLanguage() {
+      let lang = 'es';
+      try {
+        const saved = localStorage.getItem('beamplot-lang');
+        if (saved === 'es' || saved === 'en') lang = saved;
+      } catch (e) {}
+      this.applyLanguage(lang, false);
+    }
+
+    applyLanguage(lang, rerender) {
+      const normalized = lang === 'en' ? 'en' : 'es';
+      this.lang = normalized;
+      try {
+        localStorage.setItem('beamplot-lang', normalized);
+      } catch (e) {}
+
+      document.documentElement.setAttribute('lang', normalized);
+      document.documentElement.setAttribute('data-lang', normalized);
+      document.title = this.t('meta.title');
+
+      if (this.dom && this.dom.langBtns) {
+        this.dom.langBtns.forEach((btn) => {
+          const isActive = btn.dataset.lang === normalized;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+      }
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = this.t(el.getAttribute('data-i18n'));
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+        el.innerHTML = this.t(el.getAttribute('data-i18n-html'));
+      });
+      document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+        el.setAttribute('aria-label', this.t(el.getAttribute('data-i18n-aria')));
+      });
+      document.querySelectorAll('[data-lang-block]').forEach((el) => {
+        el.hidden = el.getAttribute('data-lang-block') !== normalized;
+      });
+
+      if (rerender) {
+        if (this.sourceKind === 'reference') {
+          const preset = window.BeamCatalog.find((p) => p.id === this.currentPresetId);
+          if (preset) this.state.name = this.getPresetName(preset);
+        }
+        this.populateSidebarExamples();
+        this.highlightActiveExample(this.sourceKind === 'reference' ? this.currentPresetId : null);
+        this.populateCatalogTable();
+        if (this.lastFileError) {
+          this.showFileError(this.lastFileError.es, this.lastFileError.en);
+        }
+        this.renderAll();
+        this.updateDeconvolutionLab();
+      }
     }
 
     initTheme() {
@@ -117,6 +400,7 @@
         // Navigation & views
         navLinks: document.querySelectorAll('.nav-link[data-target]'),
         sections: document.querySelectorAll('.section-panel'),
+        langBtns: document.querySelectorAll('.lang-btn[data-lang]'),
         themeBtns: document.querySelectorAll('.theme-btn[data-theme]'),
         viewLinks: document.querySelectorAll('.view-link[data-view]'),
         viewVisual: document.getElementById('view-visual'),
@@ -202,7 +486,7 @@
         const li = document.createElement('li');
         const a = document.createElement('a');
         a.href = '#analisis';
-        a.textContent = p.shortName;
+        a.textContent = this.getPresetShortName(p);
         a.dataset.presetId = p.id;
         a.addEventListener('click', (e) => {
           e.preventDefault();
@@ -225,15 +509,16 @@
         const tr = document.createElement('tr');
         const freqGhz = (p.frequencyHz / 1e9).toFixed(3);
         const effPct = Math.round(p.apertureEfficiency * 100) + '%';
+        const loadLabel = this.lang === 'en' ? 'Load' : 'Cargar';
         tr.innerHTML =
-          `<td><strong>${this.esc(p.shortName)}</strong><br><span class="muted">${this.esc(p.organization)}</span></td>` +
+          `<td><strong>${this.esc(this.getPresetShortName(p))}</strong><br><span class="muted">${this.esc(this.getPresetOrg(p))}</span></td>` +
           `<td class="num">${p.diameterM.toFixed(2)} m</td>` +
           `<td class="num">${freqGhz} GHz</td>` +
           `<td class="num">${p.nominalMajorFwhm.toFixed(2)} ${this.esc(p.unit)}</td>` +
           `<td class="num">${p.nominalMinorFwhm.toFixed(2)} ${this.esc(p.unit)}</td>` +
           `<td class="num">${p.nominalSllDb.toFixed(1)} dB</td>` +
           `<td class="num">${effPct}</td>` +
-          `<td><a href="#analisis" class="catalog-load-link" data-preset="${this.esc(p.id)}">Cargar</a></td>`;
+          `<td><a href="#analisis" class="catalog-load-link" data-preset="${this.esc(p.id)}">${loadLabel}</a></td>`;
         this.dom.catalogTbody.appendChild(tr);
       });
 
@@ -252,6 +537,13 @@
         link.addEventListener('click', (e) => {
           e.preventDefault();
           this.switchSection(link.dataset.target);
+        });
+      });
+
+      // Language toggle (ES / EN)
+      this.dom.langBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.applyLanguage(btn.dataset.lang, true);
         });
       });
 
@@ -321,7 +613,7 @@
             this.loadFromCsvText(String(reader.result || ''), file.name);
           };
           reader.onerror = () => {
-            this.showFileError('No se pudo leer el archivo seleccionado.');
+            this.showFileError('No se pudo leer el archivo seleccionado.', 'Could not read the selected file.');
           };
           reader.readAsText(file);
         });
@@ -339,7 +631,7 @@
       if (this.dom.btnParsePaste) {
         this.dom.btnParsePaste.addEventListener('click', () => {
           const txt = this.dom.pasteTextarea ? this.dom.pasteTextarea.value : '';
-          this.loadFromCsvText(txt, 'datos_pegados.csv');
+          this.loadFromCsvText(txt, this.lang === 'en' ? 'pasted_data.csv' : 'datos_pegados.csv');
         });
       }
 
@@ -347,13 +639,13 @@
       if (this.dom.btnLoadSample1D) {
         this.dom.btnLoadSample1D.addEventListener('click', (e) => {
           e.preventDefault();
-          this.loadFromCsvText(window.BeamSampleData.generateSample1DCsv(), 'ejemplo_corte_1d.csv');
+          this.loadFromCsvText(window.BeamSampleData.generateSample1DCsv(), this.lang === 'en' ? 'sample_cut_1d.csv' : 'ejemplo_corte_1d.csv');
         });
       }
       if (this.dom.btnLoadSample2D) {
         this.dom.btnLoadSample2D.addEventListener('click', (e) => {
           e.preventDefault();
-          this.loadFromCsvText(window.BeamSampleData.generateSample2DCsv(), 'ejemplo_mapa_2d.csv');
+          this.loadFromCsvText(window.BeamSampleData.generateSample2DCsv(), this.lang === 'en' ? 'sample_map_2d.csv' : 'ejemplo_mapa_2d.csv');
         });
       }
       if (this.dom.btnDownloadSample1D) {
@@ -458,9 +750,13 @@
     handleInitialHash() {
       const hashMap = {
         '#analisis': 'tab-workbench',
+        '#analysis': 'tab-workbench',
         '#desconvolucion': 'tab-deconv',
+        '#deconvolution': 'tab-deconv',
         '#catalogo': 'tab-catalog',
-        '#referencia': 'tab-theory'
+        '#catalog': 'tab-catalog',
+        '#referencia': 'tab-theory',
+        '#reference': 'tab-theory'
       };
       const target = hashMap[window.location.hash];
       if (target) this.switchSection(target);
@@ -492,13 +788,16 @@
       if (viewName === 'visual') this.renderPlots();
     }
 
-    showFileError(msg) {
+    showFileError(msgEs, msgEn) {
       if (!this.dom.fileErrorBox) return;
-      if (!msg) {
+      if (!msgEs) {
+        this.lastFileError = null;
         this.dom.fileErrorBox.textContent = '';
         this.dom.fileErrorBox.hidden = true;
       } else {
-        this.dom.fileErrorBox.textContent = 'ERROR: ' + msg;
+        this.lastFileError = { es: msgEs, en: msgEn || msgEs };
+        const txt = this.lang === 'en' ? this.lastFileError.en : this.lastFileError.es;
+        this.dom.fileErrorBox.textContent = 'ERROR: ' + txt;
         this.dom.fileErrorBox.hidden = false;
       }
     }
@@ -508,7 +807,7 @@
       const fallbackUnit = this.dom.fileUnitSelect ? this.dom.fileUnitSelect.value : 'deg';
       const parsed = BeamEngine.parseBeamText(text, fallbackUnit);
       if (!parsed.ok) {
-        this.showFileError(parsed.error);
+        this.showFileError(parsed.error, parsed.errorEn);
         return;
       }
 
@@ -544,7 +843,7 @@
       this.uploadedData = null;
       this.currentPresetId = preset.id;
 
-      this.state.name = preset.name;
+      this.state.name = this.getPresetName(preset);
       this.state.filename = null;
       this.state.diameterM = preset.diameterM;
       this.state.frequencyHz = preset.frequencyHz;
@@ -740,6 +1039,7 @@
       };
 
       this.analysis = {
+        modeKey: 'reference',
         mode: 'MODELO DE REFERENCIA (2D + corte 1D)',
         sampleCount: numPts,
         mapSampleCount: N * N,
@@ -788,7 +1088,7 @@
           : { hasSidelobe: false, state: 'NOT_DETECTED', sllDb: null, lobeX: null };
         const completeness = fit1D
           ? BeamEngine.checkCutCompleteness(up.x, fit1D.center, fit1D.fwhm)
-          : { state: 'NOT_EVALUABLE', maxR: 0, message: 'No fue posible ajustar una gaussiana 1D.' };
+          : { state: 'NOT_EVALUABLE', maxR: 0, message: 'No fue posible ajustar una gaussiana 1D.', messageEn: 'Could not fit a 1D Gaussian.' };
 
         this.cutData = {
           x: up.x,
@@ -802,6 +1102,7 @@
         this.mapData = null;
 
         this.analysis = {
+          modeKey: 'file_1d',
           mode: 'ARCHIVO 1D (BeamCut)',
           sampleCount: up.count,
           mapSampleCount: 0,
@@ -865,7 +1166,7 @@
         const gridRes = BeamEngine.grid2DForDisplay(up.x, up.y, zPower, 64);
         const completeness = fit2D
           ? BeamEngine.checkMapCompleteness(up.x, up.y, fit2D.centerX, fit2D.centerY, fit2D.majorFwhm, fit2D.minorFwhm)
-          : { state: 'NOT_EVALUABLE', maxR: 0, message: 'No fue posible ajustar gaussiana elíptica 2D.' };
+          : { state: 'NOT_EVALUABLE', maxR: 0, message: 'No fue posible ajustar gaussiana elíptica 2D.', messageEn: 'Could not fit a 2D elliptical Gaussian.' };
         const majRad = fit2D ? BeamEngine.unitToRad(fit2D.majorFwhm, unit) : 0;
         const minRad = fit2D ? BeamEngine.unitToRad(fit2D.minorFwhm, unit) : 0;
         const omegaG = fit2D ? BeamEngine.gaussianSolidAngle(majRad, minRad) : null;
@@ -892,6 +1193,7 @@
         };
 
         this.analysis = {
+          modeKey: up.isRegularGrid ? 'file_2d_reg' : 'file_2d_scat',
           mode: up.isRegularGrid ? 'ARCHIVO 2D (grilla regular)' : 'ARCHIVO 2D (muestras dispersas; ajuste sobre muestras crudas)',
           sampleCount: sliceRaw.x.length,
           mapSampleCount: up.count,
@@ -936,6 +1238,7 @@
     renderStatusStrip() {
       if (!this.dom.statusStrip || !this.analysis) return;
       const a = this.analysis;
+      const isEn = this.lang === 'en';
       const comp = a.completeness;
       let prefix = 'OK:';
       let cls = 'status-ok-text';
@@ -948,24 +1251,29 @@
       }
 
       const scaleLabel = this.displayScale === 'db'
-        ? 'dB RELATIVO AL PICO'
-        : (this.displayScale === 'normalized' ? 'NORMALIZADO (P / P_max)' : 'RAW (sin normalizar)');
+        ? (isEn ? 'dB RELATIVE TO PEAK' : 'dB RELATIVO AL PICO')
+        : (this.displayScale === 'normalized'
+          ? (isEn ? 'NORMALIZED (P / P_max)' : 'NORMALIZADO (P / P_max)')
+          : (isEn ? 'RAW (unnormalized)' : 'RAW (sin normalizar)'));
       const respLabel = this.responseType === 'electric_field' ? 'ELECTRIC_FIELD (20 log10)' : 'POWER (10 log10)';
+      const compMsg = (isEn && comp.messageEn) ? comp.messageEn : comp.message;
+      const skippedText = a.skippedRows > 0
+        ? (isEn ? ` (${a.skippedRows} non-numeric or incomplete rows skipped.)` : ` (Se omitieron ${a.skippedRows} filas no numéricas o incompletas.)`)
+        : '';
 
       this.dom.statusStrip.innerHTML =
         `<span class="${cls}">${prefix}</span> ` +
         `<strong>${this.esc(this.state.name)}</strong> — ` +
-        `<span class="mono">${this.esc(a.mode)}</span> | ` +
-        `Respuesta: <span class="mono">${respLabel}</span> | ` +
-        `Escala: <span class="mono">${scaleLabel}</span>` +
-        `<br><span class="muted">${this.esc(comp.message)}` +
-        (a.skippedRows > 0 ? ` (Se omitieron ${a.skippedRows} filas no numéricas o incompletas.)` : '') +
-        `</span>`;
+        `<span class="mono">${this.esc(this.getModeLabel(a.modeKey))}</span> | ` +
+        `${isEn ? 'Response' : 'Respuesta'}: <span class="mono">${respLabel}</span> | ` +
+        `${isEn ? 'Scale' : 'Escala'}: <span class="mono">${scaleLabel}</span>` +
+        `<br><span class="muted">${this.esc(compMsg)}${skippedText}</span>`;
     }
 
     renderMetricsTable() {
       if (!this.dom.metricsTbody || !this.analysis) return;
       const a = this.analysis;
+      const isEn = this.lang === 'en';
       const u = a.unit;
       const fmtSigned = (v) => (v >= 0 ? '+' : '') + v.toFixed(3);
 
@@ -977,81 +1285,125 @@
         : (a.peakLocationY !== null
           ? `(${fmtSigned(a.peakLocationX)}, ${fmtSigned(a.peakLocationY)}) ${u}`
           : `${fmtSigned(a.peakLocationX)} ${u}`);
-      rows.push(['Centro (pico muestreado)', peakStr, 'Muestra discreta de amplitud máxima']);
+      rows.push([
+        isEn ? 'Center (sampled peak)' : 'Centro (pico muestreado)',
+        peakStr,
+        isEn ? 'Discrete sample of maximum amplitude' : 'Muestra discreta de amplitud máxima'
+      ]);
 
       const fitCenterStr = a.centerX === null
         ? 'UNKNOWN'
         : (a.centerY !== null
           ? `(${fmtSigned(a.centerX)}, ${fmtSigned(a.centerY)}) ${u}`
           : `${fmtSigned(a.centerX)} ${u}`);
-      rows.push(['Centro (ajuste gaussiano)', fitCenterStr, 'Máximo del ajuste por mínimos cuadrados']);
+      rows.push([
+        isEn ? 'Center (Gaussian fit)' : 'Centro (ajuste gaussiano)',
+        fitCenterStr,
+        isEn ? 'Maximum of least-squares fit' : 'Máximo del ajuste por mínimos cuadrados'
+      ]);
 
       const squintStr = a.squintMag === null ? 'UNKNOWN' : `${a.squintMag.toFixed(3)} ${u}`;
-      rows.push(['Desvío de boresight (0, 0)', squintStr, 'Distancia angular desde origen nominal']);
+      rows.push([
+        isEn ? 'Boresight squint (0, 0)' : 'Desvío de boresight (0, 0)',
+        squintStr,
+        isEn ? 'Angular offset from nominal origin' : 'Distancia angular desde origen nominal'
+      ]);
 
       // 2. HPBW / FWHM
       const majStr = a.majorFwhm === null ? 'UNKNOWN' : `${a.majorFwhm.toFixed(3)} ${u}`;
-      rows.push([this.dataDimension === '2d' ? 'HPBW / FWHM eje mayor (-3.01 dB)' : 'HPBW / FWHM corte 1D (-3.01 dB)', majStr, 'Ancho a mitad de potencia (P = 0.5 · P_max)']);
+      rows.push([
+        this.dataDimension === '2d'
+          ? (isEn ? 'Major-axis HPBW / FWHM (-3.01 dB)' : 'HPBW / FWHM eje mayor (-3.01 dB)')
+          : (isEn ? '1D cut HPBW / FWHM (-3.01 dB)' : 'HPBW / FWHM corte 1D (-3.01 dB)'),
+        majStr,
+        isEn ? 'Half-power beamwidth (P = 0.5 · P_max)' : 'Ancho a mitad de potencia (P = 0.5 · P_max)'
+      ]);
 
       if (this.dataDimension === '2d') {
-        rows.push(['HPBW / FWHM eje menor (-3.01 dB)', a.minorFwhm !== null ? `${a.minorFwhm.toFixed(3)} ${u}` : 'UNKNOWN', 'Eje ortogonal al eje mayor']);
+        rows.push([
+          isEn ? 'Minor-axis HPBW / FWHM (-3.01 dB)' : 'HPBW / FWHM eje menor (-3.01 dB)',
+          a.minorFwhm !== null ? `${a.minorFwhm.toFixed(3)} ${u}` : 'UNKNOWN',
+          isEn ? 'Axis orthogonal to major axis' : 'Eje ortogonal al eje mayor'
+        ]);
         const ratioStr = a.axisRatio !== null
           ? `${a.axisRatio.toFixed(3)} (${((1.0 - 1.0 / a.axisRatio) * 100).toFixed(1)}%)`
           : 'UNKNOWN';
-        rows.push(['Relación axial (θ_maj / θ_min)', ratioStr, 'Elipticidad = 1 − (θ_min / θ_maj)']);
+        rows.push([
+          isEn ? 'Axis ratio (θ_maj / θ_min)' : 'Relación axial (θ_maj / θ_min)',
+          ratioStr,
+          isEn ? 'Ellipticity = 1 − (θ_min / θ_maj)' : 'Elipticidad = 1 − (θ_min / θ_maj)'
+        ]);
         const paStr = a.paDegenerate
-          ? 'UNDEFINED (límite circular)'
+          ? (isEn ? 'UNDEFINED (circular limit)' : 'UNDEFINED (límite circular)')
           : (a.paDeg !== null ? `${a.paDeg.toFixed(1)}°` : 'UNKNOWN');
-        rows.push(['Ángulo de posición (PA)', paStr, 'CCW desde +X; indefinido si |θ_maj − θ_min| ≤ 2%']);
+        rows.push([
+          isEn ? 'Position angle (PA)' : 'Ángulo de posición (PA)',
+          paStr,
+          isEn ? 'CCW from +X; undefined if |θ_maj − θ_min| ≤ 2%' : 'CCW desde +X; indefinido si |θ_maj − θ_min| ≤ 2%'
+        ]);
       } else {
-        rows.push(['HPBW menor / Relación axial / PA', 'UNKNOWN (solo corte 1D)', 'Un corte 1D no determina elipticidad ni PA']);
+        rows.push([
+          isEn ? 'Minor HPBW / Axis ratio / PA' : 'HPBW menor / Relación axial / PA',
+          isEn ? 'UNKNOWN (1D cut only)' : 'UNKNOWN (solo corte 1D)',
+          isEn ? 'A 1D cut cannot determine ellipticity or PA' : 'Un corte 1D no determina elipticidad ni PA'
+        ]);
       }
 
       // 3. Sidelobe
       let sllStr, sllNote;
       if (a.sidelobe && a.sidelobe.hasSidelobe) {
-        sllStr = `${a.sidelobe.sllDb.toFixed(1)} dB en ${fmtSigned(a.sidelobe.lobeX)} ${u}`;
-        sllNote = 'Medido sobre el corte 1D (> 4σ sobre baseline)';
+        sllStr = `${a.sidelobe.sllDb.toFixed(1)} dB ${isEn ? 'at' : 'en'} ${fmtSigned(a.sidelobe.lobeX)} ${u}`;
+        sllNote = isEn ? 'Measured on 1D cut (> 4σ above baseline)' : 'Medido sobre el corte 1D (> 4σ sobre baseline)';
       } else {
         sllStr = 'NOT_DETECTED';
-        sllNote = (a.sidelobe && a.sidelobe.reason) ? a.sidelobe.reason : 'Sin lóbulo lateral por encima del ruido';
+        sllNote = (a.sidelobe && (isEn ? a.sidelobe.reasonEn : a.sidelobe.reason))
+          ? (isEn ? a.sidelobe.reasonEn : a.sidelobe.reason)
+          : (isEn ? 'No sidelobe above the noise floor' : 'Sin lóbulo lateral por encima del ruido');
         if (a.nominalSllDb !== null) {
-          sllNote += ` (ref. bibliográfica del instrumento: ${a.nominalSllDb.toFixed(1)} dB)`;
+          sllNote += isEn
+            ? ` (instrument literature ref.: ${a.nominalSllDb.toFixed(1)} dB)`
+            : ` (ref. bibliográfica del instrumento: ${a.nominalSllDb.toFixed(1)} dB)`;
         }
       }
-      rows.push(['Primer lóbulo lateral medido (SLL)', sllStr, sllNote]);
+      rows.push([isEn ? 'Measured first sidelobe (SLL)' : 'Primer lóbulo lateral medido (SLL)', sllStr, sllNote]);
 
       // 4. Solid angle & Directivity
       if (this.dataDimension === '2d') {
         rows.push([
-          'Ángulo sólido gaussiano (Ω_G)',
+          isEn ? 'Gaussian solid angle (Ω_G)' : 'Ángulo sólido gaussiano (Ω_G)',
           a.gaussianSolidAngleSr ? `${a.gaussianSolidAngleSr.toExponential(4)} sr` : 'UNKNOWN',
-          'Aproximación analítica (π / 4 ln 2) · θ_maj · θ_min'
+          isEn ? 'Analytical approximation (π / 4 ln 2) · θ_maj · θ_min' : 'Aproximación analítica (π / 4 ln 2) · θ_maj · θ_min'
         ]);
         rows.push([
-          'Ángulo sólido mapeado (Ω_map)',
-          a.mappedSolidAngleSr ? `${a.mappedSolidAngleSr.toExponential(4)} sr` : 'UNKNOWN (grilla irregular)',
-          'Integración numérica en el área cubierta por el mapa'
+          isEn ? 'Mapped solid angle (Ω_map)' : 'Ángulo sólido mapeado (Ω_map)',
+          a.mappedSolidAngleSr ? `${a.mappedSolidAngleSr.toExponential(4)} sr` : (isEn ? 'UNKNOWN (irregular grid)' : 'UNKNOWN (grilla irregular)'),
+          isEn ? 'Numerical integration over mapped area' : 'Integración numérica en el área cubierta por el mapa'
         ]);
         rows.push([
-          'Directividad ideal de lóbulo principal (4π / Ω_G)',
+          isEn ? 'Ideal main-beam directivity (4π / Ω_G)' : 'Directividad ideal de lóbulo principal (4π / Ω_G)',
           a.idealDirectivityDbi !== null ? `${a.idealDirectivityDbi.toFixed(2)} dBi` : 'NOT_EVALUABLE',
-          a.idealDirectivityDbi !== null ? 'Cota superior gaussiana (ignora spillover y lóbulos)' : 'Requiere cobertura 2D ≥ 1.5 FWHM'
+          a.idealDirectivityDbi !== null
+            ? (isEn ? 'Gaussian upper bound (ignores spillover & sidelobes)' : 'Cota superior gaussiana (ignora spillover y lóbulos)')
+            : (isEn ? 'Requires 2D coverage ≥ 1.5 FWHM' : 'Requiere cobertura 2D ≥ 1.5 FWHM')
         ]);
       } else {
-        rows.push(['Ángulo sólido (Ω_A) y Directividad', 'UNKNOWN (solo corte 1D)', 'Requiere mapa 2D con cobertura ≥ 1.5 FWHM']);
+        rows.push([
+          isEn ? 'Solid angle (Ω_A) and Directivity' : 'Ángulo sólido (Ω_A) y Directividad',
+          isEn ? 'UNKNOWN (1D cut only)' : 'UNKNOWN (solo corte 1D)',
+          isEn ? 'Requires 2D map with coverage ≥ 1.5 FWHM' : 'Requiere mapa 2D con cobertura ≥ 1.5 FWHM'
+        ]);
       }
 
       // 5. Fit diagnostics
       rows.push([
-        'Bondad de ajuste (R² / RMS)',
+        isEn ? 'Goodness of fit (R² / RMS)' : 'Bondad de ajuste (R² / RMS)',
         a.rSquared !== null ? `R²=${a.rSquared.toFixed(4)}, RMS=${a.rmsResidual.toPrecision(3)}` : 'UNKNOWN',
-        `Cobertura: ${a.completeness.maxR.toFixed(2)} FWHM (${a.completeness.state})`
+        `${isEn ? 'Coverage' : 'Cobertura'}: ${a.completeness.maxR.toFixed(2)} FWHM (${a.completeness.state})`
       ]);
       rows.push([
-        'Baseline estimado (B)',
+        isEn ? 'Estimated baseline (B)' : 'Baseline estimado (B)',
         a.baseline !== null ? `${a.baseline.toPrecision(4)}` : 'UNKNOWN',
-        'Nivel de fondo fuera del lóbulo principal (potencia lineal)'
+        isEn ? 'Background level outside main lobe (linear power)' : 'Nivel de fondo fuera del lóbulo principal (potencia lineal)'
       ]);
 
       this.dom.metricsTbody.innerHTML = rows.map((r) =>
@@ -1060,6 +1412,7 @@
     }
 
     renderPlots() {
+      const isEn = this.lang === 'en';
       if (this.cutData && this.dom.cutPlot) {
         BeamPlotter.render1DCut(this.dom.cutPlot, this.cutData, {
           scale: this.displayScale,
@@ -1067,19 +1420,26 @@
           showAiry: this.showAiry && this.sourceKind === 'reference',
           showFit: this.showFit,
           unit: this.state.unit,
-          theme: this.resolvedTheme
+          theme: this.resolvedTheme,
+          lang: this.lang
         });
         if (this.dom.cutCaption) {
-          let cap = `Corte 1D (${this.cutData.x.length} muestras, unidad: ${this.state.unit}).`;
+          let cap = isEn
+            ? `1D cut (${this.cutData.x.length} samples, unit: ${this.state.unit}).`
+            : `Corte 1D (${this.cutData.x.length} muestras, unidad: ${this.state.unit}).`;
           if (this.cutData.sliceY !== undefined) {
-            cap = `Corte horizontal extraído en ΔY ≈ ${this.cutData.sliceY.toFixed(3)} ${this.state.unit} (${this.cutData.x.length} muestras).`;
+            cap = isEn
+              ? `Horizontal slice extracted at ΔY ≈ ${this.cutData.sliceY.toFixed(3)} ${this.state.unit} (${this.cutData.x.length} samples).`
+              : `Corte horizontal extraído en ΔY ≈ ${this.cutData.sliceY.toFixed(3)} ${this.state.unit} (${this.cutData.x.length} muestras).`;
           }
           if (this.sourceKind === 'reference' && this.showAiry && this.state.diameterM && this.state.wavelengthM) {
             const airyHpbwRad = BeamEngine.theoreticalHpbwRad(this.state.diameterM, this.state.wavelengthM, 1.029);
             const airyDeg = airyHpbwRad * (180.0 / Math.PI);
             const mult = BeamEngine.UNIT_TO_DEG[this.state.unit] || 1.0;
             const airyInUnit = airyDeg / mult;
-            cap += ` Curva Airy punteada: apertura circular uniforme D=${this.state.diameterM} m, λ=${(this.state.wavelengthM * 100).toFixed(2)} cm (HPBW uniforme = ${airyInUnit.toFixed(2)} ${this.state.unit}).`;
+            cap += isEn
+              ? ` Dashed Airy curve: uniform circular aperture D=${this.state.diameterM} m, λ=${(this.state.wavelengthM * 100).toFixed(2)} cm (uniform HPBW = ${airyInUnit.toFixed(2)} ${this.state.unit}).`
+              : ` Curva Airy punteada: apertura circular uniforme D=${this.state.diameterM} m, λ=${(this.state.wavelengthM * 100).toFixed(2)} cm (HPBW uniforme = ${airyInUnit.toFixed(2)} ${this.state.unit}).`;
           }
           this.dom.cutCaption.textContent = cap;
         }
@@ -1091,7 +1451,7 @@
           this.cutData.x,
           this.cutData.fit.residuals,
           this.cutData.fit.rmsResidual,
-          { theme: this.resolvedTheme }
+          { theme: this.resolvedTheme, lang: this.lang }
         );
       }
 
@@ -1102,16 +1462,26 @@
           unit: this.state.unit,
           scale: this.displayScale === 'raw' ? 'normalized' : this.displayScale,
           colormap: this.colormap,
-          theme: this.resolvedTheme
+          theme: this.resolvedTheme,
+          lang: this.lang
         });
         if (this.dom.mapCaption) {
           const cntText = mapInfo.drawnContours.length > 0
-            ? `Isocontornos trazados sobre piso estimado (${mapInfo.contourFloorDb.toFixed(1)} dB): ${mapInfo.drawnContours.join(', ')}.`
-            : `Sin contornos por encima del piso estimado (${mapInfo.contourFloorDb.toFixed(1)} dB).`;
+            ? (isEn
+              ? `Isocontours drawn above estimated floor (${mapInfo.contourFloorDb.toFixed(1)} dB): ${mapInfo.drawnContours.join(', ')}.`
+              : `Isocontornos trazados sobre piso estimado (${mapInfo.contourFloorDb.toFixed(1)} dB): ${mapInfo.drawnContours.join(', ')}.`)
+            : (isEn
+              ? `No contours above estimated floor (${mapInfo.contourFloorDb.toFixed(1)} dB).`
+              : `Sin contornos por encima del piso estimado (${mapInfo.contourFloorDb.toFixed(1)} dB).`);
           const interpText = this.mapData.displayInterpolated
-            ? ' [DISPLAY INTERPOLATED: muestras dispersas interpoladas solo para visualización; el ajuste 2D se calculó sobre las muestras originales.]'
+            ? (isEn
+              ? ' [DISPLAY INTERPOLATED: scattered samples interpolated for display only; the 2D fit was computed on raw samples.]'
+              : ' [DISPLAY INTERPOLATED: muestras dispersas interpoladas solo para visualización; el ajuste 2D se calculó sobre las muestras originales.]')
             : '';
-          this.dom.mapCaption.textContent = cntText + ' Cruz roja (+): centro del ajuste. Ejes punteados: boresight (0, 0).' + interpText;
+          const suffix = isEn
+            ? ' Red cross (+): fit center. Dashed axes: boresight (0, 0).'
+            : ' Cruz roja (+): centro del ajuste. Ejes punteados: boresight (0, 0).';
+          this.dom.mapCaption.textContent = cntText + suffix + interpText;
         }
       } else {
         if (this.dom.mapSection) this.dom.mapSection.hidden = true;
@@ -1122,33 +1492,82 @@
     buildPlainTextReport() {
       const a = this.analysis;
       if (!a) return '';
+      const isEn = this.lang === 'en';
       const u = a.unit;
-      const lines = [
-        'BEAMPLOT REPORT (v2.0.0)',
+      const modeLbl = this.getModeLabel(a.modeKey);
+      const compMsg = (isEn && a.completeness.messageEn) ? a.completeness.messageEn : a.completeness.message;
+      const peakStr = a.peakLocationX !== null ? (a.peakLocationY !== null ? `(${a.peakLocationX.toFixed(4)}, ${a.peakLocationY.toFixed(4)}) ${u}` : `${a.peakLocationX.toFixed(4)} ${u}`) : 'UNKNOWN';
+      const centerStr = a.centerX !== null ? (a.centerY !== null ? `(${a.centerX.toFixed(4)}, ${a.centerY.toFixed(4)}) ${u}` : `${a.centerX.toFixed(4)} ${u}`) : 'UNKNOWN';
+      const squintStr = a.squintMag !== null ? `${a.squintMag.toFixed(4)} ${u}` : 'UNKNOWN';
+      const majStr = a.majorFwhm !== null ? `${a.majorFwhm.toFixed(4)} ${u}` : 'UNKNOWN';
+      const minStr = a.minorFwhm !== null ? `${a.minorFwhm.toFixed(4)} ${u}` : 'UNKNOWN';
+      const ratioStr = a.axisRatio !== null ? a.axisRatio.toFixed(4) : 'UNKNOWN';
+      const paStr = a.paDegenerate
+        ? (isEn ? 'UNDEFINED (circular limit)' : 'UNDEFINED (límite circular)')
+        : (a.paDeg !== null ? `${a.paDeg.toFixed(2)} deg` : 'UNKNOWN');
+      const sllStr = (a.sidelobe && a.sidelobe.hasSidelobe)
+        ? `${a.sidelobe.sllDb.toFixed(2)} dB ${isEn ? 'at' : 'en'} ${a.sidelobe.lobeX.toFixed(3)} ${u}`
+        : 'NOT_DETECTED';
+      const omGStr = a.gaussianSolidAngleSr ? `${a.gaussianSolidAngleSr.toExponential(5)} sr` : 'UNKNOWN';
+      const omMapStr = a.mappedSolidAngleSr ? `${a.mappedSolidAngleSr.toExponential(5)} sr` : 'UNKNOWN';
+      const dirStr = a.idealDirectivityDbi !== null
+        ? `${a.idealDirectivityDbi.toFixed(2)} dBi (${isEn ? 'Gaussian upper bound' : 'cota superior gaussiana'})`
+        : 'NOT_EVALUABLE';
+      const fitStr = a.rSquared !== null ? `${a.rSquared.toFixed(5)} / ${a.rmsResidual.toPrecision(4)} / ${a.baseline.toPrecision(4)}` : 'UNKNOWN';
+
+      if (isEn) {
+        return [
+          'BEAMPLOT REPORT (v0.9.0)',
+          '========================================================================',
+          `Dataset             : ${this.state.name}`,
+          `Source mode         : ${modeLbl}`,
+          `Response type       : ${a.responseType}`,
+          `Display scale       : ${this.displayScale}`,
+          `Angular unit        : ${u}`,
+          `Completeness state  : ${a.completeness.state} (${a.completeness.maxR.toFixed(2)} FWHM)`,
+          `Completeness note   : ${compMsg}`,
+          '------------------------------------------------------------------------',
+          `Peak location       : ${peakStr}`,
+          `Gaussian fit center : ${centerStr}`,
+          `Boresight squint    : ${squintStr}`,
+          `Major / 1D FWHM     : ${majStr}`,
+          `Minor FWHM          : ${minStr}`,
+          `Axis ratio          : ${ratioStr}`,
+          `Position angle (PA) : ${paStr}`,
+          `Measured first SLL  : ${sllStr}`,
+          `Gaussian Omega_G    : ${omGStr}`,
+          `Mapped Omega_map    : ${omMapStr}`,
+          `Ideal D0 (4pi/Om_G) : ${dirStr}`,
+          `Fit R^2 / RMS / Bg  : ${fitStr}`,
+          '========================================================================'
+        ].join('\n');
+      }
+
+      return [
+        'REPORTE BEAMPLOT (v0.9.0)',
         '========================================================================',
-        `Dataset             : ${this.state.name}`,
-        `Source mode         : ${a.mode}`,
-        `Response type       : ${a.responseType}`,
-        `Display scale       : ${this.displayScale}`,
-        `Angular unit        : ${u}`,
-        `Completeness state  : ${a.completeness.state} (${a.completeness.maxR.toFixed(2)} FWHM)`,
-        `Completeness note   : ${a.completeness.message}`,
+        `Conjunto de datos   : ${this.state.name}`,
+        `Modo de fuente      : ${modeLbl}`,
+        `Tipo de respuesta   : ${a.responseType}`,
+        `Escala visual       : ${this.displayScale}`,
+        `Unidad angular      : ${u}`,
+        `Estado de cobertura : ${a.completeness.state} (${a.completeness.maxR.toFixed(2)} FWHM)`,
+        `Nota de cobertura   : ${compMsg}`,
         '------------------------------------------------------------------------',
-        `Peak location       : ${a.peakLocationX !== null ? (a.peakLocationY !== null ? `(${a.peakLocationX.toFixed(4)}, ${a.peakLocationY.toFixed(4)}) ${u}` : `${a.peakLocationX.toFixed(4)} ${u}`) : 'UNKNOWN'}`,
-        `Gaussian fit center : ${a.centerX !== null ? (a.centerY !== null ? `(${a.centerX.toFixed(4)}, ${a.centerY.toFixed(4)}) ${u}` : `${a.centerX.toFixed(4)} ${u}`) : 'UNKNOWN'}`,
-        `Boresight squint    : ${a.squintMag !== null ? `${a.squintMag.toFixed(4)} ${u}` : 'UNKNOWN'}`,
-        `Major / 1D FWHM     : ${a.majorFwhm !== null ? `${a.majorFwhm.toFixed(4)} ${u}` : 'UNKNOWN'}`,
-        `Minor FWHM          : ${a.minorFwhm !== null ? `${a.minorFwhm.toFixed(4)} ${u}` : 'UNKNOWN'}`,
-        `Axis ratio          : ${a.axisRatio !== null ? a.axisRatio.toFixed(4) : 'UNKNOWN'}`,
-        `Position angle (PA) : ${a.paDegenerate ? 'UNDEFINED (circular limit)' : (a.paDeg !== null ? `${a.paDeg.toFixed(2)} deg` : 'UNKNOWN')}`,
-        `Measured first SLL  : ${(a.sidelobe && a.sidelobe.hasSidelobe) ? `${a.sidelobe.sllDb.toFixed(2)} dB at ${a.sidelobe.lobeX.toFixed(3)} ${u}` : 'NOT_DETECTED'}`,
-        `Gaussian Omega_G    : ${a.gaussianSolidAngleSr ? `${a.gaussianSolidAngleSr.toExponential(5)} sr` : 'UNKNOWN'}`,
-        `Mapped Omega_map    : ${a.mappedSolidAngleSr ? `${a.mappedSolidAngleSr.toExponential(5)} sr` : 'UNKNOWN'}`,
-        `Ideal D0 (4pi/Om_G) : ${a.idealDirectivityDbi !== null ? `${a.idealDirectivityDbi.toFixed(2)} dBi (Gaussian upper bound)` : 'NOT_EVALUABLE'}`,
-        `Fit R^2 / RMS / Bg  : ${a.rSquared !== null ? `${a.rSquared.toFixed(5)} / ${a.rmsResidual.toPrecision(4)} / ${a.baseline.toPrecision(4)}` : 'UNKNOWN'}`,
+        `Posición del pico   : ${peakStr}`,
+        `Centro ajuste gauss : ${centerStr}`,
+        `Desvío boresight    : ${squintStr}`,
+        `FWHM mayor / 1D     : ${majStr}`,
+        `FWHM menor          : ${minStr}`,
+        `Relación axial      : ${ratioStr}`,
+        `Ángulo posición PA  : ${paStr}`,
+        `Primer lóbulo SLL   : ${sllStr}`,
+        `Ángulo sólido Om_G  : ${omGStr}`,
+        `Ángulo sólido mapa  : ${omMapStr}`,
+        `Directividad ideal  : ${dirStr}`,
+        `Ajuste R^2/RMS/Bg   : ${fitStr}`,
         '========================================================================'
-      ];
-      return lines.join('\n');
+      ].join('\n');
     }
 
     renderPlainText() {
@@ -1210,6 +1629,7 @@
     }
 
     updateDeconvolutionLab() {
+      const isEn = this.lang === 'en';
       const obs = this.state.obsFwhm;
       const src = this.state.srcFwhm;
       const unit = this.state.deconvUnit || 'arcmin';
@@ -1217,30 +1637,32 @@
 
       if (this.dom.deconvStatusStrip) {
         if (res.valid) {
-          this.dom.deconvStatusStrip.innerHTML =
-            `<span class="status-ok-text">OK:</span> Desconvolución cuadrática evaluable bajo perfil gaussiano equivalente.`;
+          this.dom.deconvStatusStrip.innerHTML = isEn
+            ? `<span class="status-ok-text">OK:</span> Quadratic deconvolution is evaluable under an equivalent Gaussian profile.`
+            : `<span class="status-ok-text">OK:</span> Desconvolución cuadrática evaluable bajo perfil gaussiano equivalente.`;
         } else {
+          const errMsg = (isEn && res.errorEn) ? res.errorEn : res.error;
           this.dom.deconvStatusStrip.innerHTML =
-            `<span class="status-err-text">NOT_EVALUABLE:</span> ${this.esc(res.error)}`;
+            `<span class="status-err-text">NOT_EVALUABLE:</span> ${this.esc(errMsg)}`;
         }
       }
 
       if (this.dom.deconvTbody) {
         const rows = res.valid
           ? [
-            ['FWHM observado (θ_obs)', `${obs.toFixed(3)} ${unit}`],
-            ['Diámetro aparente de la fuente (θ_src)', `${src.toFixed(3)} ${unit}`],
-            ['Haz intrínseco desconvolucionado (θ_beam)', `${res.beamFwhm.toFixed(3)} ${unit}`],
-            ['Factor de ensanchamiento (θ_obs / θ_beam)', `${res.broadeningRatio.toFixed(3)}×`],
-            ['Fracción de ensanchamiento atribuible a la fuente', `${res.sourceContributionPct.toFixed(1)}%`],
-            ['Estado', 'EVALUABLE']
+            [isEn ? 'Observed FWHM (θ_obs)' : 'FWHM observado (θ_obs)', `${obs.toFixed(3)} ${unit}`],
+            [isEn ? 'Apparent source diameter (θ_src)' : 'Diámetro aparente de la fuente (θ_src)', `${src.toFixed(3)} ${unit}`],
+            [isEn ? 'Deconvolved intrinsic beam (θ_beam)' : 'Haz intrínseco desconvolucionado (θ_beam)', `${res.beamFwhm.toFixed(3)} ${unit}`],
+            [isEn ? 'Broadening ratio (θ_obs / θ_beam)' : 'Factor de ensanchamiento (θ_obs / θ_beam)', `${res.broadeningRatio.toFixed(3)}×`],
+            [isEn ? 'Broadening fraction from source' : 'Fracción de ensanchamiento atribuible a la fuente', `${res.sourceContributionPct.toFixed(1)}%`],
+            [isEn ? 'Status' : 'Estado', 'EVALUABLE']
           ]
           : [
-            ['FWHM observado (θ_obs)', isFinite(obs) ? `${obs.toFixed(3)} ${unit}` : 'UNKNOWN'],
-            ['Diámetro aparente de la fuente (θ_src)', isFinite(src) ? `${src.toFixed(3)} ${unit}` : 'UNKNOWN'],
-            ['Haz intrínseco desconvolucionado (θ_beam)', 'NOT_EVALUABLE'],
-            ['Factor de ensanchamiento', 'NOT_EVALUABLE'],
-            ['Estado', 'NOT_EVALUABLE']
+            [isEn ? 'Observed FWHM (θ_obs)' : 'FWHM observado (θ_obs)', isFinite(obs) ? `${obs.toFixed(3)} ${unit}` : 'UNKNOWN'],
+            [isEn ? 'Apparent source diameter (θ_src)' : 'Diámetro aparente de la fuente (θ_src)', isFinite(src) ? `${src.toFixed(3)} ${unit}` : 'UNKNOWN'],
+            [isEn ? 'Deconvolved intrinsic beam (θ_beam)' : 'Haz intrínseco desconvolucionado (θ_beam)', 'NOT_EVALUABLE'],
+            [isEn ? 'Broadening ratio' : 'Factor de ensanchamiento', 'NOT_EVALUABLE'],
+            [isEn ? 'Status' : 'Estado', 'NOT_EVALUABLE']
           ];
         this.dom.deconvTbody.innerHTML = rows.map((r) =>
           `<tr><td>${this.esc(r[0])}</td><td class="num">${this.esc(r[1])}</td></tr>`
@@ -1248,7 +1670,7 @@
       }
 
       if (this.dom.deconvDiagram) {
-        BeamPlotter.renderDeconvolutionDiagram(this.dom.deconvDiagram, obs, src, res, unit, { theme: this.resolvedTheme });
+        BeamPlotter.renderDeconvolutionDiagram(this.dom.deconvDiagram, obs, src, res, unit, { theme: this.resolvedTheme, lang: this.lang });
       }
     }
 

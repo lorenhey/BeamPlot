@@ -1,3 +1,5 @@
+"""Lectura de archivos CSV y FITS de patrones de haz / CSV and FITS readers for beam patterns."""
+
 import numpy as np
 import hashlib
 from astropy.io import fits
@@ -20,7 +22,7 @@ def read_beam_cut_csv(filepath: str) -> BeamCut:
             metadata={"hash": compute_hash(filepath), "filename": filepath}
         )
     else:
-        raise ValueError("CSV must contain 'offset' and 'response' columns.")
+        raise ValueError("El CSV debe contener las columnas 'offset' y 'response'. / CSV must contain 'offset' and 'response' columns.")
 
 def read_beam_map_fits(filepath: str) -> BeamMap:
     with fits.open(filepath) as hdul:

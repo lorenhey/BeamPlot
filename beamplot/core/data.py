@@ -1,3 +1,5 @@
+"""Estructuras de datos Pydantic para cortes, mapas y pasaportes de haz / Pydantic data models for beam cuts, maps, and passports."""
+
 import numpy as np
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List, Dict, Union, Tuple

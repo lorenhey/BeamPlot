@@ -1,3 +1,5 @@
+"""Rutinas de ajuste por mínimos cuadrados para haces 1D y 2D / Least-squares fitting routines for 1D and 2D beams."""
+
 import numpy as np
 from scipy.optimize import curve_fit
 from beamplot.models.functions import gaussian_1d, elliptical_gaussian_2d
