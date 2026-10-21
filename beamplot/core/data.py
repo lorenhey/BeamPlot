@@ -1,5 +1,5 @@
 import numpy as np
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List, Dict, Union, Tuple
 from enum import Enum
 
@@ -25,6 +25,7 @@ class MetricState(str, Enum):
     UNKNOWN = "UNKNOWN"
 
 class BeamCut(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
     offset: np.ndarray
     response: np.ndarray
     response_type: ResponseType = ResponseType.POWER
@@ -34,11 +35,9 @@ class BeamCut(BaseModel):
     mask: Optional[np.ndarray] = None
     uncertainty: Optional[np.ndarray] = None
     metadata: Dict = Field(default_factory=dict)
-    
-    class Config:
-        arbitrary_types_allowed = True
 
 class BeamMap(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
     x_offset: np.ndarray
     y_offset: np.ndarray
     response: np.ndarray
@@ -51,10 +50,8 @@ class BeamMap(BaseModel):
     uncertainty: Optional[np.ndarray] = None
     metadata: Dict = Field(default_factory=dict)
 
-    class Config:
-        arbitrary_types_allowed = True
-
 class BeamMeasurement(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
     model_name: str
     major_fwhm: float
     minor_fwhm: float
@@ -72,9 +69,6 @@ class BeamMeasurement(BaseModel):
     mapped_solid_angle_sr: float
     solid_angle_state: MetricState = MetricState.UNKNOWN
     map_completeness_warning: Optional[str] = None
-    
-    class Config:
-        arbitrary_types_allowed = True
 
 class BeamPassport(BaseModel):
     session_id: str

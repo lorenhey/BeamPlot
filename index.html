@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeamPlot v2.0 - Analizador de Patrones de Haz para Radiotelescopios</title>
+  
+  <!-- KaTeX CSS & JS for Mathematical Typography -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"
+          onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Application Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon"></div>
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <h1>BeamPlot</h1>
+          <span class="version-badge">v2.0.0</span>
+        </div>
+        <span class="tagline">Banco de Trabajo para Caracterización y Desconvolución de Haces en Radiotelescopios</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-target="tab-workbench">Banco 1D / 2D</button>
+      <button class="nav-tab" data-target="tab-deconv">Desconvolución</button>
+      <button class="nav-tab" data-target="tab-catalog">Catálogo</button>
+      <button class="nav-tab" data-target="tab-cli">Terminal CLI</button>
+      <button class="nav-tab" data-target="tab-theory">Tratado Teórico</button>
+    </nav>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <button id="btn-export-svg" class="btn-sm" title="Exportar corte actual en formato SVG vectorial">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        SVG Cut
+      </button>
+      <button id="btn-export-json" class="btn-sm btn-cyan" title="Exportar BeamPassport en formato JSON estandarizado">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        BeamPassport JSON
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="app-container">
+
+    <!-- KPI Summary Bar -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-title">HPBW Ajustado (FWHM)</span>
+        <span class="kpi-value" id="kpi-hpbw">9.02 arcmin</span>
+        <span class="kpi-sub">Ancho a -3 dB en corte</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">Relación Axial / Elipticidad</span>
+        <span class="kpi-value" id="kpi-ellipticity">1.011 (1.1%)</span>
+        <span class="kpi-sub">Simetría azimutal</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">Squint (Apuntamiento)</span>
+        <span class="kpi-value" id="kpi-squint">0.14 arcmin</span>
+        <span class="kpi-sub">Desvío de boresight</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">Primer Lóbulo (SLL)</span>
+        <span class="kpi-value" id="kpi-sll">-16.2 dB</span>
+        <span class="kpi-sub">Nivel lateral relativo</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">Ángulo Sólido $\Omega_A$</span>
+        <span class="kpi-value" id="kpi-solid-angle">7.742e-6 sr</span>
+        <span class="kpi-sub">Aproximación gaussiana</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">Directividad Pico $D_0$</span>
+        <span class="kpi-value" id="kpi-directivity">62.1 dBi</span>
+        <span class="kpi-sub">$4\pi / \Omega_A$ teórico</span>
+      </div>
+    </section>
+
+    <!-- TAB 1: WORKBENCH 1D / 2D -->
+    <div id="tab-workbench" class="tab-content active">
+      <div class="workbench-grid">
+        
+        <!-- Sidebar Controls -->
+        <aside class="controls-sidebar">
+          <div class="control-group">
+            <label for="preset-select">Instrumento de Referencia</label>
+            <select id="preset-select">
+              <option value="effelsberg-100m">Effelsberg 100m (Banda L 21 cm)</option>
+              <option value="parkes-64m">Parkes 64m "The Dish" (1.4 GHz)</option>
+              <option value="fast-500m">FAST 500m (Tianyan, China)</option>
+              <option value="arecibo-305m">Arecibo 305m (Legado histórico)</option>
+              <option value="amateur-dish-3m">Radiotelescopio Amateur 3m</option>
+              <option value="horn-antenna-hi">Bocina Piramidal HI (21 cm)</option>
+              <option value="solar-deconvolution-benchmark">Tránsito Solar (Calibración)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label>Escala y Mapa de Color</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <select id="scale-select">
+                <option value="db">Decibeles (dB)</option>
+                <option value="linear">Lineal Normalizado</option>
+              </select>
+              <select id="colormap-select">
+                <option value="radioCyan">Radio Cyan</option>
+                <option value="inferno">Inferno</option>
+                <option value="viridis">Viridis</option>
+              </select>
+            </div>
+          </div>
+
+          <hr style="border: none; border-top: 1px solid var(--border-color);">
+
+          <!-- Geometry Sliders -->
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="param-name">HPBW Mayor ($\theta_{\text{maj}}$)</span>
+              <span class="param-val" id="val-major-fwhm">9.00</span>
+            </div>
+            <input type="range" id="slider-major-fwhm" min="0.5" max="30" step="0.1" value="9.0">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="param-name">HPBW Menor ($\theta_{\text{min}}$)</span>
+              <span class="param-val" id="val-minor-fwhm">8.90</span>
+            </div>
+            <input type="range" id="slider-minor-fwhm" min="0.5" max="30" step="0.1" value="8.9">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="param-name">Ángulo de Posición (PA)</span>
+              <span class="param-val" id="val-pa">15.0°</span>
+            </div>
+            <input type="range" id="slider-pa" min="-90" max="90" step="1" value="15">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="param-name">Pointing Squint $\Delta x$</span>
+              <span class="param-val" id="val-squint-x">+0.12</span>
+            </div>
+            <input type="range" id="slider-squint-x" min="-2" max="2" step="0.02" value="0.12">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="param-name">Pointing Squint $\Delta y$</span>
+              <span class="param-val" id="val-squint-y">-0.08</span>
+            </div>
+            <input type="range" id="slider-squint-y" min="-2" max="2" step="0.02" value="-0.08">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="param-name">Nivel de Ruido RMS ($\sigma$)</span>
+              <span class="param-val" id="val-noise">0.015</span>
+            </div>
+            <input type="range" id="slider-noise" min="0.001" max="0.1" step="0.002" value="0.015">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="param-name">Diámetro Apertura ($D$)</span>
+              <span class="param-val" id="val-diameter">100.0 m</span>
+            </div>
+            <input type="range" id="slider-diameter" min="1" max="350" step="1" value="100">
+          </div>
+
+          <hr style="border: none; border-top: 1px solid var(--border-color);">
+
+          <!-- Model Overlay Checkboxes -->
+          <label class="checkbox-row">
+            <input type="checkbox" id="check-show-fit" checked>
+            <span>Mostrar Ajuste Gaussiano 1D (Línea continua cian)</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="check-show-airy" checked>
+            <span>Mostrar Disco de Airy Teórico (Línea punteada ámbar)</span>
+          </label>
+
+          <button id="btn-reset-params" class="btn-sm" style="margin-top: 8px; justify-content: center;">
+            Restablecer Parámetros Nominales
+          </button>
+        </aside>
+
+        <!-- Plots Column -->
+        <section class="plots-container">
+          
+          <!-- 1D Cut Plot Card -->
+          <div class="plot-card">
+            <div class="plot-header">
+              <h3>Corte Angular 1D (Cross-Scan) & Ajuste de Modelos</h3>
+              <div class="plot-legend">
+                <div class="legend-item"><span class="legend-dot" style="background: #ffffff;"></span> Datos Medidos</div>
+                <div class="legend-item"><span class="legend-dot" style="background: #00e6ff;"></span> Ajuste Gaussiano</div>
+                <div class="legend-item"><span class="legend-dot" style="background: #ffb300;"></span> Difracción Airy</div>
+                <div class="legend-item"><span class="legend-dot" style="background: #ff4081;"></span> Squint Peak</div>
+              </div>
+            </div>
+            <div id="cut-plot-container" class="visualizer-wrapper"></div>
+          </div>
+
+          <!-- Residuals Plot Card -->
+          <div class="plot-card">
+            <div class="plot-header">
+              <h3>Residuales del Ajuste ($Z_{\text{obs}} - Z_{\text{fit}}$)</h3>
+              <span style="font-size: 11px; color: var(--text-dim); font-family: monospace;">Detecta asimetrías de coma y lóbulos distorsionados</span>
+            </div>
+            <div id="residuals-plot-container" class="residuals-wrapper"></div>
+          </div>
+
+          <!-- 2D Map Card -->
+          <div class="plot-card">
+            <div class="plot-header">
+              <h3>Mapa Bidimensional del Haz (Falsa Color & Isocontornos)</h3>
+              <span style="font-size: 11px; color: var(--text-dim); font-family: monospace;">Contornos a -3 dB (HPBW), -10 dB y -20 dB</span>
+            </div>
+            <div class="map-canvas-wrapper">
+              <canvas id="beam-canvas-2d" width="380" height="380"></canvas>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </div>
+
+    <!-- TAB 2: DECONVOLUTION LAB -->
+    <div id="tab-deconv" class="tab-content">
+      <div class="deconv-grid">
+        
+        <!-- Controls Column -->
+        <div class="plot-card" style="gap: 16px;">
+          <div class="plot-header">
+            <h3>Calculadora de Desconvolución Gaussiana</h3>
+          </div>
+          <p style="font-size: 13px; color: var(--text-dim);">
+            Cuando se calibra una antena apuntando a una fuente astronómica extendida (ej. el Sol, la Luna, Cassiopeia A o Cygnus A), el patrón medido en el escaneo resulta de la convolución del haz intrínseco de la antena con el perfil de brillo de la fuente:
+          </p>
+          <div style="background: var(--bg-card); padding: 10px; border-radius: 4px; font-family: var(--font-mono); font-size: 13px; text-align: center; color: var(--accent-cyan);">
+            $$\theta_{\text{beam}} = \sqrt{\theta_{\text{obs}}^2 - \theta_{\text{src}}^2}$$
+          </div>
+
+          <div class="control-group">
+            <label for="input-obs-fwhm">FWHM Observado en Escaneo ($\theta_{\text{obs}}$)</label>
+            <input type="number" id="input-obs-fwhm" step="0.1" value="34.5">
+          </div>
+
+          <div class="control-group">
+            <label for="input-src-fwhm">Diámetro Aparente de la Fuente ($\theta_{\text{src}}$)</label>
+            <input type="number" id="input-src-fwhm" step="0.1" value="32.0">
+          </div>
+
+          <div id="deconv-status-alert" class="status-badge status-ok">
+            ✓ Desconvolución física válida y convergente.
+          </div>
+
+          <!-- Metrics summary -->
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+            <div class="kpi-card">
+              <span class="kpi-title">Haz Real Desconvolucionado ($\theta_{\text{beam}}$)</span>
+              <span class="kpi-value" id="deconv-kpi-beam" style="color: var(--accent-cyan);">12.93 arcmin</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-title">Factor de Ensanchamiento Instrumental</span>
+              <span class="kpi-value" id="deconv-kpi-ratio">2.67x</span>
+              <span class="kpi-sub">$\theta_{\text{obs}} / \theta_{\text{beam}}$</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-title">Contribución Relativa de la Fuente</span>
+              <span class="kpi-value" id="deconv-kpi-src-pct">62.5%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Geometric Diagram Column -->
+        <div class="plot-card" style="gap: 16px;">
+          <div class="plot-header">
+            <h3>Geometría de Convolución Cuadrática</h3>
+          </div>
+          <div id="deconv-diagram-container" style="width: 100%; min-height: 250px;"></div>
+          <div style="font-size: 13px; color: var(--text-dim); line-height: 1.6;">
+            <p><strong>Criterio de Validez Física:</strong></p>
+            <p>Si la fuente calibradora es mayor o igual al ancho medido ($\theta_{\text{obs}} \le \theta_{\text{src}}$), el radicando es negativo o nulo. En tal circunstancia, el algoritmo emite de forma estricta el estado <code>NOT_EVALUABLE</code>, alertando que la medición fue dominada por el disco de la fuente y no permite resolver la geometría del lóbulo del radiotelescopio.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- TAB 3: INSTRUMENT CATALOG -->
+    <div id="tab-catalog" class="tab-content">
+      <div class="plot-card">
+        <div class="plot-header">
+          <h3>Catálogo de Radiotelescopios y Calibradores Estándar</h3>
+        </div>
+        <table class="catalog-table">
+          <thead>
+            <tr>
+              <th>Instrumento</th>
+              <th>Diámetro ($D$)</th>
+              <th>Frecuencia ($\nu$)</th>
+              <th>HPBW Mayor</th>
+              <th>HPBW Menor</th>
+              <th>SLL Nominal</th>
+              <th>Eficiencia ($\eta_A$)</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="catalog-table-body">
+            <!-- Populated via script or standard list -->
+            <tr>
+              <td><strong>Effelsberg 100m</strong><br><span style="font-size: 11px; color: var(--text-dim);">MPIfR, Alemania</span></td>
+              <td>100.0 m</td>
+              <td>1.420 GHz</td>
+              <td>9.00 arcmin</td>
+              <td>8.90 arcmin</td>
+              <td>-16.2 dB</td>
+              <td>65%</td>
+              <td><button class="btn-sm" onclick="window.beamApp.loadPreset('effelsberg-100m')">Cargar</button></td>
+            </tr>
+            <tr>
+              <td><strong>Parkes 64m "The Dish"</strong><br><span style="font-size: 11px; color: var(--text-dim);">CSIRO, Australia</span></td>
+              <td>64.0 m</td>
+              <td>1.400 GHz</td>
+              <td>14.10 arcmin</td>
+              <td>13.90 arcmin</td>
+              <td>-14.5 dB</td>
+              <td>60%</td>
+              <td><button class="btn-sm" onclick="window.beamApp.loadPreset('parkes-64m')">Cargar</button></td>
+            </tr>
+            <tr>
+              <td><strong>FAST 500m (Tianyan)</strong><br><span style="font-size: 11px; color: var(--text-dim);">NAOC, China</span></td>
+              <td>300.0 m (activa)</td>
+              <td>1.400 GHz</td>
+              <td>2.90 arcmin</td>
+              <td>2.85 arcmin</td>
+              <td>-18.0 dB</td>
+              <td>68%</td>
+              <td><button class="btn-sm" onclick="window.beamApp.loadPreset('fast-500m')">Cargar</button></td>
+            </tr>
+            <tr>
+              <td><strong>Arecibo 305m (Legado)</strong><br><span style="font-size: 11px; color: var(--text-dim);">NAIC / NSF</span></td>
+              <td>221.0 m (efectiva)</td>
+              <td>1.420 GHz</td>
+              <td>3.20 arcmin</td>
+              <td>3.15 arcmin</td>
+              <td>-13.5 dB</td>
+              <td>55%</td>
+              <td><button class="btn-sm" onclick="window.beamApp.loadPreset('arecibo-305m')">Cargar</button></td>
+            </tr>
+            <tr>
+              <td><strong>Radiotelescopio Amateur 3m</strong><br><span style="font-size: 11px; color: var(--text-dim);">Docencia / Amateur</span></td>
+              <td>3.0 m</td>
+              <td>1420.4 MHz</td>
+              <td>4.80 deg</td>
+              <td>4.60 deg</td>
+              <td>-13.2 dB</td>
+              <td>50%</td>
+              <td><button class="btn-sm" onclick="window.beamApp.loadPreset('amateur-dish-3m')">Cargar</button></td>
+            </tr>
+            <tr>
+              <td><strong>Bocina Piramidal HI</strong><br><span style="font-size: 11px; color: var(--text-dim);">Horn Antenna de Ganancia</span></td>
+              <td>0.55 m</td>
+              <td>1420.4 MHz</td>
+              <td>28.50 deg</td>
+              <td>22.00 deg</td>
+              <td>-22.0 dB</td>
+              <td>78%</td>
+              <td><button class="btn-sm" onclick="window.beamApp.loadPreset('horn-antenna-hi')">Cargar</button></td>
+            </tr>
+            <tr>
+              <td><strong>Tránsito Solar (Calibración)</strong><br><span style="font-size: 11px; color: var(--text-dim);">Desconvolución con Sol (32')</span></td>
+              <td>15.0 m</td>
+              <td>1.420 GHz</td>
+              <td>34.50 arcmin</td>
+              <td>34.20 arcmin</td>
+              <td>-15.0 dB</td>
+              <td>58%</td>
+              <td><button class="btn-sm" onclick="window.beamApp.loadPreset('solar-deconvolution-benchmark')">Cargar</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 4: CLI TERMINAL -->
+    <div id="tab-cli" class="tab-content">
+      <div class="cli-window">
+        <div class="cli-titlebar">
+          <span class="cli-circle" style="background: #ff5f56;"></span>
+          <span class="cli-circle" style="background: #ffbd2e;"></span>
+          <span class="cli-circle" style="background: #27c93f;"></span>
+          <span style="margin-left: 10px;">beamplot-cli v2.0.0 — bash</span>
+        </div>
+        <div id="cli-terminal" class="cli-body"></div>
+        <div class="cli-input-row">
+          <span class="cli-prompt-label">beamplot:~$</span>
+          <input type="text" id="cli-input" class="cli-input-field" placeholder="Escribí un comando (ej: demo, catalog, deconvolve --obs 34.5 --src 32, help)..." autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: THEORY TREATISE -->
+    <div id="tab-theory" class="tab-content">
+      <div class="treatise-card">
+        <h2>Tratado Teórico: Caracterización Geométrica y Desconvolución de Haces</h2>
+        
+        <blockquote>
+          “Tengo una medición o un modelo del beam de mi radiotelescopio. ¿Qué forma tiene realmente? BeamPlot mide el haz que efectivamente tenés, en lugar de asumir el haz ideal que esperabas.”
+        </blockquote>
+
+        <h3>1. Difracción de Fraunhofer en Aperturas Circulares y Disco de Airy</h3>
+        <p>
+          En el campo lejano de una apertura circular no obstruida e iluminada de manera uniforme de diámetro $D$, la amplitud del campo eléctrico difractado en función del ángulo polar $\theta$ responde a la transformada de Fourier bidimensional de la apertura:
+        </p>
+        <p>
+          $$E(\theta) = E_0 \left[\frac{2 J_1(u)}{u}\right], \quad \text{donde } u = \frac{\pi D}{\lambda} \sin\theta$$
+        </p>
+        <p>
+          La potencia recibida normalizada viene dada por el patrón de Airy:
+        </p>
+        <p>
+          $$P(\theta) = |E(\theta)|^2 = P_0 \left[\frac{2 J_1(u)}{u}\right]^2$$
+        </p>
+        <p>
+          El primer nulo de difracción ocurre en el primer cero no trivial de la función de Bessel $J_1(u)$, a saber $u_1 \approx 3.8317$, lo que determina el ancho de haz al primer nulo (First Null Beamwidth, FNBW):
+        </p>
+        <p>
+          $$\text{FNBW} = 2 \arcsin\left(1.21966 \frac{\lambda}{D}\right) \approx 2.44 \frac{\lambda}{D} \text{ rad}$$
+        </p>
+        <p>
+          El ancho a mitad de potencia (Half-Power Beamwidth o HPBW) para iluminación uniforme corresponde a $P(\theta) = 0.5$, alcanzado en $u_{\text{HP}} \approx 1.61633$:
+        </p>
+        <p>
+          $$\text{HPBW}_{\text{uniforme}} = 2 \arcsin\left(0.5145 \frac{\lambda}{D}\right) \approx 1.029 \frac{\lambda}{D} \text{ rad} \approx 58.96^\circ \frac{\lambda}{D}$$
+        </p>
+
+        <h3>2. Iluminación con Taper (Ahusamiento) en Antenas Parabólicas</h3>
+        <p>
+          En los radiotelescopios reales, los alimentadores primarios introducen un ahusamiento en el borde del reflector (edge taper, típicamente de $-10\text{ dB}$ a $-12\text{ dB}$) para reducir el desborde (spillover) y minimizar la temperatura de ruido de antena provocada por la radiación térmica del suelo terrestre. Dicha ponderación suaviza el lóbulo principal y ensancha el haz a la conocida relación empírica:
+        </p>
+        <p>
+          $$\text{HPBW}_{\text{taper}} \approx 1.22 \frac{\lambda}{D} \text{ rad} \approx 70^\circ \frac{\lambda}{D}$$
+        </p>
+        <p>
+          Asimismo, el nivel del primer lóbulo secundario (SLL) decrece desde los $-17.57\text{ dB}$ teóricos de la apertura uniforme hasta niveles típicos de $-14\text{ dB}$ a $-25\text{ dB}$, según la geometría de los soportes del subreflector (struts) y la rugosidad superficial (ruina de Ruze).
+        </p>
+
+        <h3>3. Modelo Gaussiano Bidimensional Elíptico</h3>
+        <p>
+          En la región central del lóbulo principal ($P \ge -10\text{ dB}$), el patrón de radiación se modela con excelente fidelidad mediante una superficie gaussiana elíptica generalizada:
+        </p>
+        <p>
+          $$P(x, y) = A \exp\left(-\frac{1}{2}\left[\left(\frac{x'}{\sigma_{\text{maj}}}\right)^2 + \left(\frac{y'}{\sigma_{\text{min}}}\right)^2\right]\right) + B$$
+        </p>
+        <p>
+          donde las coordenadas rotadas $(x', y')$ bajo un ángulo de posición $\text{PA}$ vienen dadas por:
+        </p>
+        <p>
+          $$x' = (x - x_0) \cos(\text{PA}) + (y - y_0) \sin(\text{PA}), \quad y' = -(x - x_0) \sin(\text{PA}) + (y - y_0) \cos(\text{PA})$$
+        </p>
+        <p>
+          con la relación fundamental entre la desviación estándar gaussiana $\sigma$ y el ancho a mitad de potencia FWHM:
+        </p>
+        <p>
+          $$\sigma = \frac{\text{FWHM}}{2\sqrt{2\ln 2}} \approx \frac{\text{FWHM}}{2.354820045}$$
+        </p>
+
+        <h3>4. Ángulo Sólido del Haz ($\Omega_A$) y Directividad ($D_0$)</h3>
+        <p>
+          El ángulo sólido del haz principal $\Omega_A$ describe la extensión angular integrada del lóbulo de potencia normalizado:
+        </p>
+        <p>
+          $$\Omega_A = \iint_{4\pi} P_n(\theta, \phi) \, d\Omega = \frac{\pi}{4\ln 2} \theta_{\text{maj}} \theta_{\text{min}} \approx 1.13309 \, \theta_{\text{maj}} \theta_{\text{min}} \quad [\text{sr}]$$
+        </p>
+        <p>
+          A partir del ángulo sólido, la directividad pico máxima $D_0$ y la ganancia expresada en dBi se calculan como:
+        </p>
+        <p>
+          $$D_0 = \frac{4\pi}{\Omega_A}, \quad G_{\text{dBi}} = 10 \log_{10}(D_0)$$
+        </p>
+
+        <h3>5. Desconvolución Cuadrática de Fuentes Extendidas</h3>
+        <p>
+          Al escanear un calibrador astronómico cuyo diámetro aparente $\theta_{\text{src}}$ no es despreciable respecto de la resolución de la antena (ejemplo clásico: el Sol en 1.4 GHz con $\theta_{\text{src}} \approx 32'$, o la Luna con $\approx 31'$), la distribución observada $I_{\text{obs}}(\theta)$ responde a la convolución:
+        </p>
+        <p>
+          $$I_{\text{obs}}(\theta) = [P_{\text{beam}} * I_{\text{src}}](\theta)$$
+        </p>
+        <p>
+          Bajo la aproximación de perfiles gaussianos equivalentes, las varianzas angulares se suman de forma estrictamente lineal:
+        </p>
+        <p>
+          $$\sigma_{\text{obs}}^2 = \sigma_{\text{beam}}^2 + \sigma_{\text{src}}^2 \implies \theta_{\text{obs}}^2 = \theta_{\text{beam}}^2 + \theta_{\text{src}}^2$$
+        </p>
+        <p>
+          De donde el verdadero haz instrumental no perturbado se extrae mediante la resta cuadrática:
+        </p>
+        <p>
+          $$\theta_{\text{beam}} = \sqrt{\theta_{\text{obs}}^2 - \theta_{\text{src}}^2}$$
+        </p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div>
+      <strong>BeamPlot v2.0.0</strong> — Desarrollado por <a href="https://github.com/lorenhey" target="_blank">Loren Perez (@lorenhey)</a>. Licencia MIT.
+    </div>
+    <div>
+      Radioastronomía &amp; Caracterización Geométrica Instrumental.
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/beam-engine.js"></script>
+  <script src="js/beam-catalog.js"></script>
+  <script src="js/beam-plotter.js"></script>
+  <script src="js/beam-cli.js"></script>
+  <script src="js/beam-app.js"></script>
+</body>
+</html>
