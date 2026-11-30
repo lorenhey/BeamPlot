@@ -1,8 +1,8 @@
 /**
- * beam-catalog.js - Benchmark single-dish radio telescopes, horn antennas,
- * and calibrator transit datasets.
- * 
- * Part of beamplot v2.0.0
+ * beam-catalog.js - Reference single-dish radio-telescope beam parameters
+ * and synthetic CSV sample generators for testing BeamPlot.
+ *
+ * Dedicated to the Public Domain under CC0 1.0 Universal.
  */
 
 (function (window) {
@@ -11,132 +11,183 @@
   const BeamCatalog = [
     {
       id: 'effelsberg-100m',
-      name: 'Effelsberg 100m (Alemania)',
-      organization: 'Max-Planck-Institut für Radioastronomie (MPIfR)',
+      name: 'Effelsberg 100 m (banda L, 21 cm)',
+      shortName: 'Effelsberg 100 m',
+      organization: 'MPIfR, Alemania',
       diameterM: 100.0,
-      frequencyHz: 1.420e9, // 1.42 GHz (HI Line)
+      frequencyHz: 1.420e9,
       wavelengthM: 0.2111,
       unit: 'arcmin',
-      unitMultiplierToDeg: 1.0 / 60.0,
-      nominalMajorFwhm: 9.0, // arcmin
-      nominalMinorFwhm: 8.9, // arcmin
+      nominalMajorFwhm: 9.0,
+      nominalMinorFwhm: 8.9,
       paDeg: 15.0,
-      pointingOffset: { x: 0.12, y: -0.08 }, // arcmin
+      pointingOffset: { x: 0.12, y: -0.08 },
       nominalSllDb: -16.2,
       apertureEfficiency: 0.65,
-      noiseSigma: 0.015,
-      description: 'El radiotelescopio totalmente orientable de 100 metros de Effelsberg. Patrón medido en banda L (21 cm), con excelente simetría circular y bajo nivel de lóbulos secundarios.'
+      noiseSigma: 0.008,
+      baseline: 0.002,
+      description: 'Reflector orientable de 100 m en 1.42 GHz. Lóbulo principal casi circular; sirve de referencia para evaluar degeneración de PA cuando θ_maj ≈ θ_min.'
     },
     {
       id: 'parkes-64m',
-      name: 'Parkes 64m "The Dish" (Australia)',
-      organization: 'CSIRO Space & Astronomy',
+      name: 'Parkes 64 m (1.40 GHz)',
+      shortName: 'Parkes 64 m',
+      organization: 'CSIRO, Australia',
       diameterM: 64.0,
       frequencyHz: 1.400e9,
       wavelengthM: 0.2141,
       unit: 'arcmin',
-      unitMultiplierToDeg: 1.0 / 60.0,
-      nominalMajorFwhm: 14.1, // arcmin
+      nominalMajorFwhm: 14.1,
       nominalMinorFwhm: 13.9,
       paDeg: 42.0,
       pointingOffset: { x: -0.25, y: 0.18 },
       nominalSllDb: -14.5,
       apertureEfficiency: 0.60,
-      noiseSigma: 0.02,
-      description: 'El histórico reflector de 64 m de Parkes en Nueva Gales del Sur. Descubridor de la mayoría de los púlsares conocidos y fundamental para cartografía de la línea de hidrógeno Galáctica.'
+      noiseSigma: 0.010,
+      baseline: 0.002,
+      description: 'Reflector parabólico de 64 m en banda L (1.40 GHz). Referencia típica de haz principal de ~14 arcmin con ligero desvío de apuntamiento.'
     },
     {
       id: 'fast-500m',
-      name: 'FAST 500m (Tianyan, China)',
-      organization: 'National Astronomical Observatories, CAS',
-      diameterM: 300.0, // Illuminated aperture
+      name: 'FAST 500 m (apertura activa 300 m, 1.40 GHz)',
+      shortName: 'FAST 500 m',
+      organization: 'NAOC, China',
+      diameterM: 300.0,
       frequencyHz: 1.400e9,
       wavelengthM: 0.2141,
       unit: 'arcmin',
-      unitMultiplierToDeg: 1.0 / 60.0,
-      nominalMajorFwhm: 2.9, // arcmin
+      nominalMajorFwhm: 2.9,
       nominalMinorFwhm: 2.85,
       paDeg: 8.0,
       pointingOffset: { x: 0.04, y: 0.02 },
       nominalSllDb: -18.0,
       apertureEfficiency: 0.68,
-      noiseSigma: 0.01,
-      description: 'Five-hundred-meter Aperture Spherical radio Telescope (FAST). Apertura activa iluminada de 300 m formada por una parábola dinámica dentro de la cuenca esférica.'
+      noiseSigma: 0.006,
+      baseline: 0.001,
+      description: 'Apertura parabólica iluminada de 300 m dentro del reflector esférico de 500 m. Haz estrecho (~2.9 arcmin) a 1.40 GHz.'
     },
     {
       id: 'arecibo-305m',
-      name: 'Arecibo 305m (Puerto Rico, Legado)',
+      name: 'Arecibo 305 m (apertura efectiva 221 m, legado)',
+      shortName: 'Arecibo 305 m',
       organization: 'NAIC / NSF (1963-2020)',
-      diameterM: 221.0, // Effective aperture
+      diameterM: 221.0,
       frequencyHz: 1.420e9,
       wavelengthM: 0.2111,
       unit: 'arcmin',
-      unitMultiplierToDeg: 1.0 / 60.0,
-      nominalMajorFwhm: 3.2, // arcmin
+      nominalMajorFwhm: 3.2,
       nominalMinorFwhm: 3.15,
       paDeg: 0.0,
       pointingOffset: { x: -0.05, y: -0.03 },
       nominalSllDb: -13.5,
       apertureEfficiency: 0.55,
-      noiseSigma: 0.018,
-      description: 'Patrón de referencia histórica del reflector esférico de 305 metros con corrección óptica de cúpula gregoriana. Base fundamental de la radioastronomía pulsar y radar planetario.'
+      noiseSigma: 0.010,
+      baseline: 0.002,
+      description: 'Referencia histórica del reflector esférico de 305 m con corrección gregoriana en banda L.'
     },
     {
       id: 'amateur-dish-3m',
-      name: 'Radiotelescopio Amateur 3m (L-Band)',
-      organization: 'Estación de Radioastronomía Amateur / Docente',
+      name: 'Parabólica amateur 3 m (HI 1420.4 MHz)',
+      shortName: 'Parabólica 3 m',
+      organization: 'Docencia / Amateur',
       diameterM: 3.0,
-      frequencyHz: 1.4204e9, // 1420.4 MHz
-      wavelengthM: 0.21106,
-      unit: 'deg',
-      unitMultiplierToDeg: 1.0,
-      nominalMajorFwhm: 4.8, // deg
-      nominalMinorFwhm: 4.6, // deg
-      paDeg: 60.0,
-      pointingOffset: { x: 0.35, y: -0.22 },
-      nominalSllDb: -13.2,
-      apertureEfficiency: 0.50,
-      noiseSigma: 0.035,
-      description: 'Antena parabólica de 3 metros típica de universidades y proyectos aficionados para detección de la línea HI de 21 cm. Muestra asimetrías y squint de apuntamiento típicos de alimentador desplazado.'
-    },
-    {
-      id: 'horn-antenna-hi',
-      name: 'Bocina Piramidal HI (Horn Antenna)',
-      organization: 'Instrumento de Calibración Absoluta',
-      diameterM: 0.55, // Equivalent dimension
       frequencyHz: 1.4204e9,
       wavelengthM: 0.21106,
       unit: 'deg',
-      unitMultiplierToDeg: 1.0,
-      nominalMajorFwhm: 28.5, // deg
-      nominalMinorFwhm: 22.0, // deg (Plano E vs Plano H)
+      nominalMajorFwhm: 4.8,
+      nominalMinorFwhm: 4.3,
+      paDeg: 32.0,
+      pointingOffset: { x: 0.35, y: -0.22 },
+      nominalSllDb: -13.2,
+      apertureEfficiency: 0.50,
+      noiseSigma: 0.015,
+      baseline: 0.004,
+      description: 'Plato de 3 m en línea de hidrógeno (21 cm). Presenta elipticidad medible (4.8° × 4.3°) y error de apuntamiento típico de alimentador descentrado.'
+    },
+    {
+      id: 'horn-antenna-hi',
+      name: 'Bocina piramidal HI (21 cm)',
+      shortName: 'Bocina HI',
+      organization: 'Calibración / Laboratorio',
+      diameterM: 0.55,
+      frequencyHz: 1.4204e9,
+      wavelengthM: 0.21106,
+      unit: 'deg',
+      nominalMajorFwhm: 28.5,
+      nominalMinorFwhm: 22.0,
       paDeg: 90.0,
       pointingOffset: { x: 0.0, y: 0.0 },
       nominalSllDb: -22.0,
       apertureEfficiency: 0.78,
-      noiseSigma: 0.02,
-      description: 'Bocina rectangular piramidal de bocanada metálica. Notable diferencia entre los anchos de haz de plano E y plano H, con lóbulos secundarios ultra bajos y calibración de ganancia absoluta.'
+      noiseSigma: 0.010,
+      baseline: 0.002,
+      description: 'Antena de bocina rectangular piramidal. Fuerte diferencia entre planos E y H (relación axial ~1.30) y lóbulos laterales muy atenuados.'
     },
     {
       id: 'solar-deconvolution-benchmark',
-      name: 'Calibración con Tránsito Solar (Desconvolución)',
-      organization: 'Caso de Estudio Físico',
+      name: 'Tránsito solar con antena de 15 m (calibración)',
+      shortName: 'Tránsito solar 15 m',
+      organization: 'Caso de calibración',
       diameterM: 15.0,
       frequencyHz: 1.420e9,
       wavelengthM: 0.2111,
       unit: 'arcmin',
-      unitMultiplierToDeg: 1.0 / 60.0,
-      nominalMajorFwhm: 34.5, // Arcmin observado convolucionado
+      nominalMajorFwhm: 34.5,
       nominalMinorFwhm: 34.2,
-      sourceDiameterFwhm: 32.0, // Diámetro aparente del Sol en radio (32 arcmin)
+      sourceDiameterFwhm: 32.0,
       paDeg: 0.0,
       pointingOffset: { x: 0.0, y: 0.0 },
       nominalSllDb: -15.0,
       apertureEfficiency: 0.58,
-      noiseSigma: 0.025,
-      description: 'Observación del Sol durante un escaneo en ascensión recta. El diámetro solar de 32 arcmin ensancha el haz medido a 34.5 arcmin. La desconvolución gaussiana extrae el verdadero haz intrínseco de 12.9 arcmin.'
+      noiseSigma: 0.012,
+      baseline: 0.003,
+      description: 'Barrido solar a 1.42 GHz (diámetro aparente del Sol ≈ 32 arcmin). El perfil medido de 34.5 arcmin se desconvoluciona a un haz intrínseco de 12.9 arcmin.'
     }
   ];
 
+  function generateSample1DCsv() {
+    const rng = window.BeamEngine.createRng(20261130);
+    const lines = [
+      '# BeamPlot sample 1D cross-scan (power response, deg)',
+      '# Synthetic test cut: center=+0.31 deg, FWHM=8.70 deg, baseline=0.05, sidelobes at +/-13.5 deg (-16 dB)',
+      'offset_deg,power'
+    ];
+    for (let i = 0; i <= 120; i++) {
+      const x = -24.0 + (48.0 * i) / 120.0;
+      const main = window.BeamEngine.gaussian1D(x, 10.0, 0.31, 8.70, 0.05);
+      // Small symmetric sidelobes at +-13.5 deg (~ -16 dB -> 0.025 * 10 = 0.25)
+      const slL = 0.25 * Math.exp(-0.5 * Math.pow((x - (0.31 - 13.5)) / 1.8, 2));
+      const slR = 0.22 * Math.exp(-0.5 * Math.pow((x - (0.31 + 13.5)) / 1.8, 2));
+      const noise = window.BeamEngine.gaussianNoise(rng) * 0.018;
+      const val = Math.max(0.001, main + slL + slR + noise);
+      lines.push(x.toFixed(4) + ',' + val.toFixed(6));
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  function generateSample2DCsv() {
+    const rng = window.BeamEngine.createRng(20261131);
+    const lines = [
+      '# BeamPlot sample 2D raster map (power response, deg)',
+      '# Synthetic 2D elliptical beam: cx=+0.30, cy=-0.20, major=9.0 deg, minor=7.4 deg, PA=25 deg',
+      'x_deg,y_deg,power'
+    ];
+    const N = 25;
+    for (let j = 0; j < N; j++) {
+      const y = -18.0 + (36.0 * j) / (N - 1);
+      for (let i = 0; i < N; i++) {
+        const x = -18.0 + (36.0 * i) / (N - 1);
+        const val = window.BeamEngine.ellipticalGaussian2D(x, y, 1.0, 0.30, -0.20, 9.0, 7.4, 25.0, 0.005);
+        const noise = window.BeamEngine.gaussianNoise(rng) * 0.006;
+        lines.push(x.toFixed(4) + ',' + y.toFixed(4) + ',' + Math.max(0.0005, val + noise).toFixed(6));
+      }
+    }
+    return lines.join('\n') + '\n';
+  }
+
   window.BeamCatalog = BeamCatalog;
+  window.BeamSampleData = {
+    generateSample1DCsv: generateSample1DCsv,
+    generateSample2DCsv: generateSample2DCsv
+  };
 })(typeof window !== 'undefined' ? window : this);
