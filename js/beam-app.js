@@ -20,7 +20,7 @@
 
       this.displayScale = 'db'; // 'db' | 'normalized' | 'raw'
       this.responseType = 'power'; // 'power' | 'electric_field'
-      this.colormap = 'paperInk';
+      this.colormap = 'observatoryPine';
       this.showFit = true;
       this.showAiry = true;
 
@@ -158,7 +158,7 @@
           this.switchSection('tab-workbench');
         });
         const meta = document.createElement('span');
-        meta.className = 'sidebar-item-meta';
+        meta.className = 'rail-item-meta';
         meta.textContent = ` (${p.nominalMajorFwhm.toFixed(1)} ${p.unit})`;
         li.appendChild(a);
         li.appendChild(meta);

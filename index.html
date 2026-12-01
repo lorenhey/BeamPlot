@@ -4,64 +4,246 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BeamPlot — Caracterización de patrones de haz para radiotelescopios</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffffff' stroke='%23111111' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23111111' stroke-width='1.5'/%3E%3Cline x1='16' y1='4' x2='16' y2='28' stroke='%23111111' stroke-width='1'/%3E%3Cline x1='4' y1='16' x2='28' y2='16' stroke='%23111111' stroke-width='1'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23243a33'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f5f4ef' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='3' fill='none' stroke='%23f5f4ef' stroke-width='1.2'/%3E%3Cline x1='16' y1='3' x2='16' y2='29' stroke='%23f5f4ef' stroke-width='1'/%3E%3Cline x1='3' y1='16' x2='29' y2='16' stroke='%23f5f4ef' stroke-width='1'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div class="page-wrap">
 
-    <header class="site-header">
-      <div class="header-top">
-        <div>
-          <h1 class="site-title">BeamPlot <span class="site-version">v2.0.0</span></h1>
-          <p class="site-subtitle">Caracterización geométrica de patrones de potencia (primary beam / single-dish) a partir de cortes 1D y mapas 2D.</p>
-        </div>
-        <nav class="site-nav" aria-label="Secciones principales">
-          <a href="#analisis" class="nav-link active" data-target="tab-workbench" aria-current="page">Análisis 1D / 2D</a>
-          <span class="nav-sep">|</span>
-          <a href="#desconvolucion" class="nav-link" data-target="tab-deconv">Desconvolución</a>
-          <span class="nav-sep">|</span>
-          <a href="#catalogo" class="nav-link" data-target="tab-catalog">Catálogo</a>
-          <span class="nav-sep">|</span>
-          <a href="#referencia" class="nav-link" data-target="tab-theory">Referencia física</a>
-        </nav>
+  <header class="obs-banner">
+    <div class="banner-inner">
+      <div class="banner-title-group">
+        <h1 class="site-title">BeamPlot</h1>
+        <span class="site-version">v2.0.0</span>
       </div>
-    </header>
+      <p class="site-subtitle">Banco de caracterización geométrica de patrones de haz (single-dish / primary beam)</p>
+    </div>
+    <nav class="obs-nav-band" aria-label="Secciones principales">
+      <div class="obs-nav-inner">
+        <a href="#analisis" class="obs-nav-link nav-link active" data-target="tab-workbench" aria-current="page">Análisis 1D / 2D</a>
+        <a href="#desconvolucion" class="obs-nav-link nav-link" data-target="tab-deconv">Desconvolución</a>
+        <a href="#catalogo" class="obs-nav-link nav-link" data-target="tab-catalog">Catálogo</a>
+        <a href="#referencia" class="obs-nav-link nav-link" data-target="tab-theory">Referencia física</a>
+      </div>
+    </nav>
+  </header>
 
+  <div class="shell-wrap">
     <main>
 
-      <!-- SECTION 1: WORKBENCH 1D / 2D -->
+      <!-- SECTION 1: WORKBENCH 1D / 2D (LEFT STONE RAIL + RIGHT ARCHIVAL SHEET) -->
       <section id="tab-workbench" class="section-panel active">
-        <div class="doc-columns">
+        <div class="bench-layout">
 
-          <!-- Left primary column -->
-          <div class="main-col">
-            <div id="status-strip" class="status-strip"></div>
+          <!-- Left workbench control rail -->
+          <aside class="left-rail" aria-label="Controles de entrada y modelo">
 
-            <div class="view-bar">
-              <div>
-                Vista:
-                <a href="#vista-graficos" class="view-link active" data-view="visual">Tabla y gráficos</a>
-                <span class="sep">|</span>
-                <a href="#vista-texto" class="view-link" data-view="text">Texto plano</a>
-                <span class="sep">|</span>
-                <a href="#vista-json" class="view-link" data-view="json">BeamPassport JSON</a>
-              </div>
-              <div>
-                Exportar:
-                <a href="#export-svg" id="btn-export-svg">SVG (corte 1D)</a>
-                <span class="sep">|</span>
-                <a href="#export-txt" id="btn-export-txt">TXT</a>
-                <span class="sep">|</span>
-                <a href="#export-json" id="btn-export-json">JSON</a>
+            <div class="rail-section">
+              <h2 class="rail-heading">1. Entrada y escala</h2>
+              <div class="rail-body">
+                <div class="field-row">
+                  <label for="file-input">Archivo CSV / TSV / TXT</label>
+                  <input type="file" id="file-input" accept=".csv,.tsv,.txt">
+                  <div class="muted" style="margin-top: 4px; line-height: 1.65;">1D: <code>offset,response</code><br>2D: <code>x,y,response</code></div>
+                </div>
+
+                <div class="rail-quick-links">
+                  <a href="#pegar" id="btn-toggle-paste">Pegar CSV</a>
+                  <a href="#ejemplo-1d" id="btn-load-sample-1d">Ejemplo 1D</a>
+                  <a href="#ejemplo-2d" id="btn-load-sample-2d">Ejemplo 2D</a>
+                  <a href="#descargar-1d" id="btn-download-sample-1d">Bajar CSV 1D</a>
+                </div>
+
+                <div id="paste-panel" class="field-row" hidden style="margin-top: 8px;">
+                  <label for="paste-textarea">Pegar filas numéricas</label>
+                  <textarea id="paste-textarea" placeholder="offset_deg,power&#10;-10.0,0.01&#10;-5.0,0.38&#10;0.0,1.00&#10;5.0,0.35&#10;10.0,0.01"></textarea>
+                  <div class="btn-strip">
+                    <button type="button" id="btn-parse-paste" class="tool-btn">Analizar tabla</button>
+                  </div>
+                </div>
+
+                <div id="file-error-box" class="inline-error" hidden></div>
+
+                <div class="field-row" style="margin-top: 10px;">
+                  <label for="file-unit-select">Unidad angular</label>
+                  <select id="file-unit-select">
+                    <option value="deg">deg (grados)</option>
+                    <option value="arcmin" selected>arcmin (minutos de arco)</option>
+                    <option value="arcsec">arcsec (segundos de arco)</option>
+                    <option value="rad">rad (radianes)</option>
+                  </select>
+                </div>
+
+                <div class="field-row">
+                  <label for="response-type-select">Tipo de respuesta</label>
+                  <select id="response-type-select">
+                    <option value="power" selected>Potencia P (10 log10)</option>
+                    <option value="electric_field">Campo eléctrico |E| (20 log10)</option>
+                  </select>
+                </div>
+
+                <div class="field-row">
+                  <label for="scale-select">Escala de visualización</label>
+                  <select id="scale-select">
+                    <option value="db" selected>dB relativo al pico</option>
+                    <option value="normalized">Potencia normalizada (0–1)</option>
+                    <option value="raw">Respuesta cruda (RAW)</option>
+                  </select>
+                </div>
+
+                <div class="field-row">
+                  <label for="colormap-select">Placa tonal 2D</label>
+                  <select id="colormap-select">
+                    <option value="observatoryPine" selected>Verde observatorio</option>
+                    <option value="graphitePlate">Grafito sobre papel</option>
+                    <option value="ochrePlate">Sepia / ocre</option>
+                  </select>
+                </div>
+
+                <div class="check-row" style="margin-top: 8px;">
+                  <input type="checkbox" id="check-show-fit" checked>
+                  <label for="check-show-fit">Superponer ajuste gaussiano 1D</label>
+                </div>
+                <div class="check-row">
+                  <input type="checkbox" id="check-show-airy" checked>
+                  <label for="check-show-airy">Comparar con disco de Airy</label>
+                </div>
               </div>
             </div>
 
-            <!-- Sub-view 1: Visual table + figures -->
+            <div class="rail-section">
+              <h2 class="rail-heading">2. Instrumentos de referencia</h2>
+              <div class="rail-body">
+                <ul id="reference-examples-list" class="rail-preset-list"></ul>
+              </div>
+            </div>
+
+            <div class="rail-section">
+              <h2 class="rail-heading">3. Parámetros del modelo</h2>
+              <div class="rail-body">
+                <fieldset id="ref-model-fieldset" class="rail-fieldset">
+                  <p id="ref-disabled-note" class="muted" hidden style="margin-bottom: 8px;">Bloqueados mientras se analiza un archivo medido. Seleccioná un instrumento arriba para reactivarlos.</p>
+
+                  <div class="field-row">
+                    <div class="slider-header-row">
+                      <label for="slider-major-fwhm">HPBW mayor (&theta;<sub>maj</sub>)</label>
+                      <span id="val-major-fwhm" class="slider-val">9.00 arcmin</span>
+                    </div>
+                    <input type="range" id="slider-major-fwhm" min="1" max="30" step="0.1" value="9.0">
+                  </div>
+
+                  <div class="field-row">
+                    <div class="slider-header-row">
+                      <label for="slider-minor-fwhm">HPBW menor (&theta;<sub>min</sub>)</label>
+                      <span id="val-minor-fwhm" class="slider-val">8.90 arcmin</span>
+                    </div>
+                    <input type="range" id="slider-minor-fwhm" min="1" max="30" step="0.1" value="8.9">
+                  </div>
+
+                  <div class="field-row">
+                    <div class="slider-header-row">
+                      <label for="slider-pa">Ángulo de posición (PA)</label>
+                      <span id="val-pa" class="slider-val">15.0°</span>
+                    </div>
+                    <input type="range" id="slider-pa" min="-90" max="90" step="1" value="15">
+                  </div>
+
+                  <div class="field-row">
+                    <div class="slider-header-row">
+                      <label for="slider-squint-x">Squint &Delta;x</label>
+                      <span id="val-squint-x" class="slider-val">+0.12 arcmin</span>
+                    </div>
+                    <input type="range" id="slider-squint-x" min="-3" max="3" step="0.02" value="0.12">
+                  </div>
+
+                  <div class="field-row">
+                    <div class="slider-header-row">
+                      <label for="slider-squint-y">Squint &Delta;y</label>
+                      <span id="val-squint-y" class="slider-val">-0.08 arcmin</span>
+                    </div>
+                    <input type="range" id="slider-squint-y" min="-3" max="3" step="0.02" value="-0.08">
+                  </div>
+
+                  <div class="field-row">
+                    <div class="slider-header-row">
+                      <label for="slider-noise">Ruido RMS (&sigma;)</label>
+                      <span id="val-noise" class="slider-val">0.008</span>
+                    </div>
+                    <input type="range" id="slider-noise" min="0.001" max="0.08" step="0.001" value="0.008">
+                  </div>
+
+                  <div class="field-row">
+                    <div class="slider-header-row">
+                      <label for="slider-diameter">Apertura D (Airy)</label>
+                      <span id="val-diameter" class="slider-val">100.00 m</span>
+                    </div>
+                    <input type="range" id="slider-diameter" min="1" max="350" step="1" value="100">
+                  </div>
+
+                  <div class="btn-strip">
+                    <button type="button" id="btn-reset-params" class="tool-btn">Restablecer</button>
+                    <button type="button" id="btn-reseed-noise" class="tool-btn">Nueva semilla</button>
+                  </div>
+                </fieldset>
+              </div>
+            </div>
+
+          </aside>
+
+          <!-- Right main instrument surface (plot-first workflow) -->
+          <div class="work-surface">
+            <div id="status-strip" class="status-bar"></div>
+
+            <div class="bench-toolbar">
+              <div class="btn-group" role="group" aria-label="Modo de visualización">
+                <button type="button" class="tool-btn view-link active" data-view="visual">Gráficos y tabla</button>
+                <button type="button" class="tool-btn view-link" data-view="text">Reporte TXT</button>
+                <button type="button" class="tool-btn view-link" data-view="json">BeamPassport JSON</button>
+              </div>
+              <div class="export-group">
+                <span>Exportar:</span>
+                <button type="button" id="btn-export-svg" class="tool-btn">SVG 1D</button>
+                <button type="button" id="btn-export-txt" class="tool-btn">TXT</button>
+                <button type="button" id="btn-export-json" class="tool-btn">JSON</button>
+              </div>
+            </div>
+
+            <!-- Sub-view 1: Visual plots first, then full specification ledger -->
             <div id="view-visual">
-              <h2>Resumen de mediciones</h2>
+              <h2 class="panel-heading">Corte angular 1D y ajuste de modelos</h2>
+              <div class="figure-block">
+                <div class="figure-legend">
+                  <span class="legend-key"><span class="swatch-line"></span>Datos</span>
+                  <span class="legend-key"><span class="swatch-line swatch-fit"></span>Ajuste gaussiano 1D</span>
+                  <span class="legend-key"><span class="swatch-line swatch-airy"></span>Disco de Airy uniforme (ref.)</span>
+                  <span class="legend-key"><span class="swatch-line swatch-peak"></span>Centro ajustado (x<sub>0</sub>)</span>
+                </div>
+                <div id="cut-plot-container" class="plot-box"></div>
+                <p id="cut-caption" class="figure-caption"></p>
+              </div>
+
+              <h2 class="panel-heading">Residuales del ajuste 1D (Z<sub>obs</sub> &minus; Z<sub>fit</sub>)</h2>
+              <div class="figure-block">
+                <div id="residuals-plot-container" class="plot-box"></div>
+                <p class="figure-caption">Residuales en unidades lineales de potencia respecto de la gaussiana ajustada. Las estructuras sistemáticas por encima del ruido revelan coma, asimetrías o lóbulos secundarios.</p>
+              </div>
+
+              <div id="section-2d-map">
+                <h2 class="panel-heading">Mapa bidimensional 2D e isocontornos</h2>
+                <div class="figure-block">
+                  <div class="canvas-wrap">
+                    <canvas id="beam-canvas-2d" width="580" height="440"></canvas>
+                  </div>
+                  <p id="map-caption" class="figure-caption"></p>
+                </div>
+              </div>
+
+              <div id="map-unavailable-note" class="notice-strip" hidden>
+                <strong>Mapa 2D no disponible:</strong> el archivo cargado contiene únicamente un corte 1D (<code>offset, response</code>). Un perfil unidimensional no permite reconstruir un mapa 2D ni determinar relación axial, PA o ángulo sólido.
+              </div>
+
+              <h2 class="panel-heading">Planilla de mediciones geométricas</h2>
               <div class="table-wrap">
-                <table class="booktabs">
+                <table class="spec-grid">
                   <thead>
                     <tr>
                       <th>Magnitud</th>
@@ -72,340 +254,165 @@
                   <tbody id="metrics-table-body"></tbody>
                 </table>
               </div>
-
-              <h2>Corte angular 1D y ajuste de modelos</h2>
-              <div class="figure-block">
-                <div class="figure-legend">
-                  <span class="legend-key"><span class="swatch-line"></span>Datos</span>
-                  <span class="legend-key"><span class="swatch-line swatch-fit"></span>Ajuste gaussiano 1D</span>
-                  <span class="legend-key"><span class="swatch-line swatch-airy"></span>Disco de Airy uniforme (ref.)</span>
-                  <span class="legend-key"><span class="swatch-line swatch-peak"></span>Centro del ajuste (x<sub>0</sub>)</span>
-                </div>
-                <div id="cut-plot-container" class="plot-box"></div>
-                <p id="cut-caption" class="figure-caption"></p>
-              </div>
-
-              <h2>Residuales del ajuste 1D (Z<sub>obs</sub> &minus; Z<sub>fit</sub>)</h2>
-              <div class="figure-block">
-                <div id="residuals-plot-container" class="plot-box"></div>
-                <p class="figure-caption">Residuales en unidades lineales de potencia respecto de la gaussiana ajustada. Las estructuras sistemáticas fuera del ruido indican asimetría, coma o lóbulos secundarios.</p>
-              </div>
-
-              <div id="section-2d-map">
-                <h2>Mapa bidimensional 2D e isocontornos</h2>
-                <div class="figure-block">
-                  <div class="canvas-wrap">
-                    <canvas id="beam-canvas-2d" width="560" height="440"></canvas>
-                  </div>
-                  <p id="map-caption" class="figure-caption"></p>
-                </div>
-              </div>
-
-              <div id="map-unavailable-note" class="note-box" hidden>
-                <strong>Mapa 2D no disponible:</strong> el archivo cargado contiene únicamente un corte 1D (<code>offset, response</code>). Un corte unidimensional no permite reconstruir un mapa 2D ni determinar relación axial, PA o ángulo sólido.
-              </div>
             </div>
 
             <!-- Sub-view 2: Plain text report -->
             <div id="view-text" hidden>
-              <h2>Reporte en texto plano</h2>
+              <h2 class="panel-heading">Reporte en texto plano</h2>
               <pre id="plain-text-output"></pre>
             </div>
 
             <!-- Sub-view 3: BeamPassport JSON -->
             <div id="view-json" hidden>
-              <h2>BeamPassport (JSON)</h2>
+              <h2 class="panel-heading">BeamPassport (JSON)</h2>
               <pre id="json-output"></pre>
             </div>
           </div>
 
-          <!-- Right sidebar -->
-          <aside class="sidebar-col">
-
-            <!-- Box 1: Open real file & display settings -->
-            <div class="side-box">
-              <h3 class="side-box-title">Abrir medición (CSV / TSV / TXT)</h3>
-              <div class="form-row">
-                <label for="file-input">Archivo local (1D: <code>offset,response</code> o 2D: <code>x,y,response</code>):</label>
-                <input type="file" id="file-input" accept=".csv,.tsv,.txt">
-              </div>
-              <div class="small-links">
-                <a href="#pegar" id="btn-toggle-paste">Pegar tabla CSV</a>
-                &middot;
-                <a href="#ejemplo-1d" id="btn-load-sample-1d">Probar CSV 1D</a>
-                &middot;
-                <a href="#ejemplo-2d" id="btn-load-sample-2d">Probar CSV 2D</a>
-                &middot;
-                <a href="#descargar-1d" id="btn-download-sample-1d">Bajar CSV 1D</a>
-              </div>
-              <div id="paste-panel" class="form-row" hidden style="margin-top: 8px;">
-                <label for="paste-textarea">Pegar filas numéricas (separadas por coma, tab o espacio):</label>
-                <textarea id="paste-textarea" placeholder="offset_deg,power&#10;-10.0,0.01&#10;-5.0,0.38&#10;0.0,1.00&#10;5.0,0.35&#10;10.0,0.01"></textarea>
-                <div class="btn-row">
-                  <button type="button" id="btn-parse-paste" class="btn-plain">Analizar texto</button>
-                </div>
-              </div>
-              <div id="file-error-box" class="inline-error" hidden></div>
-
-              <div class="form-row" style="margin-top: 10px;">
-                <label for="file-unit-select">Unidad angular</label>
-                <select id="file-unit-select">
-                  <option value="deg">deg (grados)</option>
-                  <option value="arcmin" selected>arcmin (minutos de arco)</option>
-                  <option value="arcsec">arcsec (segundos de arco)</option>
-                  <option value="rad">rad (radianes)</option>
-                </select>
-              </div>
-
-              <div class="form-row">
-                <label for="response-type-select">Tipo de respuesta de entrada</label>
-                <select id="response-type-select">
-                  <option value="power" selected>Potencia — P (10 log10)</option>
-                  <option value="electric_field">Campo eléctrico — |E| (20 log10)</option>
-                </select>
-              </div>
-
-              <div class="form-row">
-                <label for="scale-select">Escala de visualización</label>
-                <select id="scale-select">
-                  <option value="db" selected>dB relativo al pico</option>
-                  <option value="normalized">Potencia normalizada (0–1)</option>
-                  <option value="raw">Respuesta cruda (RAW)</option>
-                </select>
-              </div>
-
-              <div class="form-row">
-                <label for="colormap-select">Mapa tonal 2D</label>
-                <select id="colormap-select">
-                  <option value="paperInk" selected>Tinta sobre papel</option>
-                  <option value="paperInkInv">Invertido (oscuro a claro)</option>
-                  <option value="sepiaInk">Sepia monocromo</option>
-                </select>
-              </div>
-
-              <div class="check-row" style="margin-top: 8px;">
-                <input type="checkbox" id="check-show-fit" checked>
-                <label for="check-show-fit">Mostrar ajuste gaussiano 1D</label>
-              </div>
-              <div class="check-row">
-                <input type="checkbox" id="check-show-airy" checked>
-                <label for="check-show-airy">Comparar con disco de Airy (ref.)</label>
-              </div>
-            </div>
-
-            <!-- Box 2: Clickable reference examples -->
-            <div class="side-box">
-              <h3 class="side-box-title">Modelos de referencia</h3>
-              <p class="muted" style="margin-bottom: 4px;">Parámetros nominales publicados para verificación y docencia:</p>
-              <ul id="reference-examples-list" class="plain-list"></ul>
-            </div>
-
-            <!-- Box 3: Reference model parameters -->
-            <fieldset id="ref-model-fieldset" class="param-fieldset">
-              <legend>Parámetros del modelo de referencia</legend>
-              <p id="ref-disabled-note" class="muted" hidden>Controles bloqueados mientras se analiza un archivo medido. Seleccioná un modelo de referencia arriba para reactivarlos.</p>
-
-              <div class="form-row">
-                <div class="slider-label-row">
-                  <label for="slider-major-fwhm">HPBW mayor (&theta;<sub>maj</sub>)</label>
-                  <span id="val-major-fwhm" class="slider-val">9.00 arcmin</span>
-                </div>
-                <input type="range" id="slider-major-fwhm" min="1" max="30" step="0.1" value="9.0">
-              </div>
-
-              <div class="form-row">
-                <div class="slider-label-row">
-                  <label for="slider-minor-fwhm">HPBW menor (&theta;<sub>min</sub>)</label>
-                  <span id="val-minor-fwhm" class="slider-val">8.90 arcmin</span>
-                </div>
-                <input type="range" id="slider-minor-fwhm" min="1" max="30" step="0.1" value="8.9">
-              </div>
-
-              <div class="form-row">
-                <div class="slider-label-row">
-                  <label for="slider-pa">Ángulo de posición (PA)</label>
-                  <span id="val-pa" class="slider-val">15.0°</span>
-                </div>
-                <input type="range" id="slider-pa" min="-90" max="90" step="1" value="15">
-              </div>
-
-              <div class="form-row">
-                <div class="slider-label-row">
-                  <label for="slider-squint-x">Squint &Delta;x</label>
-                  <span id="val-squint-x" class="slider-val">+0.12 arcmin</span>
-                </div>
-                <input type="range" id="slider-squint-x" min="-3" max="3" step="0.02" value="0.12">
-              </div>
-
-              <div class="form-row">
-                <div class="slider-label-row">
-                  <label for="slider-squint-y">Squint &Delta;y</label>
-                  <span id="val-squint-y" class="slider-val">-0.08 arcmin</span>
-                </div>
-                <input type="range" id="slider-squint-y" min="-3" max="3" step="0.02" value="-0.08">
-              </div>
-
-              <div class="form-row">
-                <div class="slider-label-row">
-                  <label for="slider-noise">Ruido RMS (&sigma;)</label>
-                  <span id="val-noise" class="slider-val">0.008</span>
-                </div>
-                <input type="range" id="slider-noise" min="0.001" max="0.08" step="0.001" value="0.008">
-              </div>
-
-              <div class="form-row">
-                <div class="slider-label-row">
-                  <label for="slider-diameter">Apertura D (Airy)</label>
-                  <span id="val-diameter" class="slider-val">100.00 m</span>
-                </div>
-                <input type="range" id="slider-diameter" min="1" max="350" step="1" value="100">
-              </div>
-
-              <div class="btn-row">
-                <button type="button" id="btn-reset-params" class="btn-plain">Restablecer</button>
-                <button type="button" id="btn-reseed-noise" class="btn-plain">Nueva semilla</button>
-              </div>
-            </fieldset>
-
-          </aside>
         </div>
       </section>
 
       <!-- SECTION 2: DECONVOLUTION -->
       <section id="tab-deconv" class="section-panel">
-        <h2>Desconvolución cuadrática de fuente extendida</h2>
-        <p>Al calibrar el haz barriendo una fuente astronómica cuyo diámetro angular &theta;<sub>src</sub> no es despreciable frente al ancho de haz (por ejemplo, el Sol &approx; 32 arcmin o la Luna &approx; 31 arcmin), el perfil medido responde a la convolución entre el haz del radiotelescopio y la fuente. Bajo aproximación gaussiana equivalente: <code>&theta;_beam = &radic;(&theta;_obs&sup2; &minus; &theta;_src&sup2;)</code>.</p>
+        <div class="sheet-panel">
+          <h2 class="panel-heading">Desconvolución cuadrática de fuente extendida</h2>
+          <p>Al calibrar el haz barriendo una fuente astronómica cuyo diámetro angular &theta;<sub>src</sub> no es despreciable frente al haz del radiotelescopio (por ejemplo, el Sol &approx; 32 arcmin o la Luna &approx; 31 arcmin), el perfil observado resulta de la convolución entre haz y fuente. Bajo aproximación gaussiana equivalente: <code>&theta;_beam = &radic;(&theta;_obs&sup2; &minus; &theta;_src&sup2;)</code>.</p>
 
-        <div id="deconv-status-strip" class="status-strip"></div>
+          <div id="deconv-status-strip" class="status-bar"></div>
 
-        <div class="deconv-layout">
-          <div>
-            <fieldset class="param-fieldset">
-              <legend>Parámetros de medición</legend>
-              <div class="form-row">
-                <label for="input-obs-fwhm">FWHM observado en el barrido (&theta;<sub>obs</sub>)</label>
-                <input type="number" id="input-obs-fwhm" step="0.1" min="0" value="34.5">
+          <div class="deconv-grid">
+            <div>
+              <div class="param-box">
+                <div class="param-box-title">Parámetros de medición</div>
+                <div class="field-row">
+                  <label for="input-obs-fwhm">FWHM observado en el barrido (&theta;<sub>obs</sub>)</label>
+                  <input type="number" id="input-obs-fwhm" step="0.1" min="0" value="34.5">
+                </div>
+                <div class="field-row">
+                  <label for="input-src-fwhm">Diámetro angular de la fuente (&theta;<sub>src</sub>)</label>
+                  <input type="number" id="input-src-fwhm" step="0.1" min="0" value="32.0">
+                </div>
+                <div class="field-row">
+                  <label for="deconv-unit-select">Unidad angular</label>
+                  <select id="deconv-unit-select">
+                    <option value="arcmin" selected>arcmin</option>
+                    <option value="deg">deg</option>
+                    <option value="arcsec">arcsec</option>
+                    <option value="rad">rad</option>
+                  </select>
+                </div>
+                <div class="rail-quick-links" style="margin-top: 10px;">
+                  <strong>Casos de prueba:</strong><br>
+                  <a href="#deconv-sol" class="deconv-example" data-obs="34.5" data-src="32.0" data-unit="arcmin">Tránsito solar 15 m (34.5&prime; / 32.0&prime;)</a><br>
+                  <a href="#deconv-caso" class="deconv-example" data-obs="10.0" data-src="6.0" data-unit="arcmin">Caso exacto 3-4-5 (10.0&prime; / 6.0&prime; &rarr; 8.0&prime;)</a><br>
+                  <a href="#deconv-invalido" class="deconv-example" data-obs="28.0" data-src="32.0" data-unit="arcmin">Caso no evaluable (28.0&prime; &le; 32.0&prime;)</a>
+                </div>
               </div>
-              <div class="form-row">
-                <label for="input-src-fwhm">Diámetro angular de la fuente (&theta;<sub>src</sub>)</label>
-                <input type="number" id="input-src-fwhm" step="0.1" min="0" value="32.0">
-              </div>
-              <div class="form-row">
-                <label for="deconv-unit-select">Unidad angular</label>
-                <select id="deconv-unit-select">
-                  <option value="arcmin" selected>arcmin</option>
-                  <option value="deg">deg</option>
-                  <option value="arcsec">arcsec</option>
-                  <option value="rad">rad</option>
-                </select>
-              </div>
-              <div class="small-links">
-                Casos de prueba:<br>
-                <a href="#deconv-sol" class="deconv-example" data-obs="34.5" data-src="32.0" data-unit="arcmin">Tránsito solar 15 m (34.5&prime; / 32.0&prime;)</a><br>
-                <a href="#deconv-caso" class="deconv-example" data-obs="10.0" data-src="6.0" data-unit="arcmin">Caso exacto 3-4-5 (10.0&prime; / 6.0&prime; &rarr; 8.0&prime;)</a><br>
-                <a href="#deconv-invalido" class="deconv-example" data-obs="28.0" data-src="32.0" data-unit="arcmin">Caso no evaluable (28.0&prime; &le; 32.0&prime;)</a>
-              </div>
-            </fieldset>
 
-            <div class="table-wrap" style="margin-top: 14px;">
-              <table class="booktabs">
-                <thead>
-                  <tr>
-                    <th>Resultado</th>
-                    <th class="num">Valor</th>
-                  </tr>
-                </thead>
-                <tbody id="deconv-table-body"></tbody>
-              </table>
+              <div class="table-wrap" style="margin-top: 14px;">
+                <table class="spec-grid">
+                  <thead>
+                    <tr>
+                      <th>Resultado</th>
+                      <th class="num">Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody id="deconv-table-body"></tbody>
+                </table>
+              </div>
             </div>
-          </div>
 
-          <div>
-            <div id="deconv-diagram-container" class="plot-box"></div>
-            <p class="figure-caption"><strong>Criterio de validez:</strong> si &theta;<sub>obs</sub> &le; &theta;<sub>src</sub>, el radicando es negativo o nulo y la desconvolución se informa estrictamente como <code>NOT_EVALUABLE</code>. Asimismo, cuando &theta;<sub>src</sub> es un disco uniforme (como el Sol) y no una gaussiana, esta fórmula es una aproximación de primer orden que se degrada si &theta;<sub>src</sub> &gt; &theta;<sub>beam</sub>.</p>
+            <div>
+              <div id="deconv-diagram-container" class="plot-box"></div>
+              <p class="figure-caption"><strong>Criterio de validez:</strong> si &theta;<sub>obs</sub> &le; &theta;<sub>src</sub>, el radicando es negativo o nulo y la desconvolución se informa estrictamente como <code>NOT_EVALUABLE</code>. Asimismo, cuando &theta;<sub>src</sub> corresponde a un disco uniforme (como el Sol) y no a una gaussiana, esta expresión es una aproximación de primer orden que se degrada si &theta;<sub>src</sub> &gt; &theta;<sub>beam</sub>.</p>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- SECTION 3: CATALOG -->
       <section id="tab-catalog" class="section-panel">
-        <h2>Catálogo de instrumentos de referencia</h2>
-        <p>Tabla de parámetros nominales publicados para radiotelescopios single-dish y casos docentes. Al hacer clic en <em>Cargar</em> se abre el modelo analítico correspondiente en la vista de análisis 1D/2D. Estos registros son referencias paramétricas y no sustituyen archivos FITS crudos de cada observatorio.</p>
-        <div class="table-wrap">
-          <table class="booktabs">
-            <thead>
-              <tr>
-                <th>Instrumento</th>
-                <th class="num">Diámetro D</th>
-                <th class="num">Frecuencia &nu;</th>
-                <th class="num">HPBW mayor</th>
-                <th class="num">HPBW menor</th>
-                <th class="num">SLL nominal</th>
-                <th class="num">&eta;<sub>A</sub></th>
-                <th>Acción</th>
-              </tr>
-            </thead>
-            <tbody id="catalog-table-body"></tbody>
-          </table>
+        <div class="sheet-panel">
+          <h2 class="panel-heading">Catálogo de instrumentos de referencia</h2>
+          <p>Parámetros nominales publicados para radiotelescopios single-dish y casos docentes. Al hacer clic en <em>Cargar</em> se abre el modelo analítico correspondiente en la vista de análisis 1D/2D. Estos registros son referencias paramétricas y no sustituyen archivos FITS crudos de cada observatorio.</p>
+          <div class="table-wrap">
+            <table class="spec-grid">
+              <thead>
+                <tr>
+                  <th>Instrumento</th>
+                  <th class="num">Diámetro D</th>
+                  <th class="num">Frecuencia &nu;</th>
+                  <th class="num">HPBW mayor</th>
+                  <th class="num">HPBW menor</th>
+                  <th class="num">SLL nominal</th>
+                  <th class="num">&eta;<sub>A</sub></th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="catalog-table-body"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
       <!-- SECTION 4: PHYSICAL REFERENCE -->
       <section id="tab-theory" class="section-panel">
-        <div class="ref-doc">
-          <h2>Referencia física y criterios de medición</h2>
-          <p>BeamPlot está dedicado exclusivamente a patrones de radiación de antenas de plato simple (<em>primary beam</em> / <em>single-dish power pattern</em>). No analiza haces sintetizados ni <em>dirty beams</em> interferométricos.</p>
+        <div class="sheet-panel">
+          <div class="ref-doc">
+            <h2 class="panel-heading">Referencia física y criterios de medición</h2>
+            <p>BeamPlot está dedicado exclusivamente a patrones de radiación de antenas de plato simple (<em>primary beam</em> / <em>single-dish power pattern</em>). No analiza haces sintetizados ni <em>dirty beams</em> interferométricos.</p>
 
-          <h3>1. Patrón de potencia vs. amplitud de campo eléctrico</h3>
-          <p>En radioastronomía, un escaneo normal mide potencia recibida <var>P</var>. Si el archivo contiene amplitud de campo eléctrico |<var>E</var>|, la potencia proporcional es <var>P</var> &prop; |<var>E</var>|&sup2;. Mezclar ambas definiciones produce un error clásico de factor 2 en decibeles (&minus;6.02 dB en lugar de &minus;3.01 dB):</p>
-          <div class="formula-block">
-            Potencia:        P_dB = 10 &middot; log10(P / P_max)      &rarr;  P = 0.5 &middot; P_max  &hArr;  &minus;3.0103 dB<br>
-            Campo eléctrico: E_dB = 20 &middot; log10(|E| / |E|_max)  &rarr;  |E| = |E|_max / &radic;2  &hArr;  &minus;3.0103 dB
-          </div>
+            <h3 class="sub-heading">1. Patrón de potencia vs. amplitud de campo eléctrico</h3>
+            <p>En radioastronomía, un escaneo normal mide potencia recibida <var>P</var>. Si el archivo contiene amplitud de campo eléctrico |<var>E</var>|, la potencia proporcional es <var>P</var> &prop; |<var>E</var>|&sup2;. Mezclar ambas definiciones produce un error clásico de factor 2 en decibeles (&minus;6.02 dB en lugar de &minus;3.01 dB):</p>
+            <div class="formula-block">
+              Potencia:        P_dB = 10 &middot; log10(P / P_max)      &rarr;  P = 0.5 &middot; P_max  &hArr;  &minus;3.0103 dB<br>
+              Campo eléctrico: E_dB = 20 &middot; log10(|E| / |E|_max)  &rarr;  |E| = |E|_max / &radic;2  &hArr;  &minus;3.0103 dB
+            </div>
 
-          <h3>2. Apertura circular uniforme (Airy) vs. iluminación ahusada</h3>
-          <p>En campo lejano, una apertura circular uniforme de diámetro <var>D</var> a longitud de onda &lambda; presenta un patrón de potencia de Airy:</p>
-          <div class="formula-block">
-            P(&theta;) = P_0 &middot; [ 2 &middot; J_1(u) / u ]&sup2;,   con u = (&pi; &middot; D / &lambda;) &middot; sin(&theta;)<br>
-            HPBW_uniforme &approx; 1.029 &middot; (&lambda; / D) rad   |   FNBW (primer nulo) &approx; 2.44 &middot; (&lambda; / D) rad<br>
-            Primer lóbulo lateral (apertura uniforme): SLL_1 = &minus;17.57 dB
-          </div>
-          <p>En reflectores parabólicos reales, el alimentador atenúa el borde del plato (<em>edge taper</em> típico de &minus;10 a &minus;12 dB) para reducir el <em>spillover</em> terrestre. Eso ensancha el lóbulo principal hacia valores empíricos en torno a <code>1.15–1.25 &middot; &lambda;/D</code> (por eso <code>1.22 &lambda;/D</code> no debe usarse como constante universal de HPBW) y reduce el nivel del primer lóbulo lateral.</p>
+            <h3 class="sub-heading">2. Apertura circular uniforme (Airy) vs. iluminación ahusada</h3>
+            <p>En campo lejano, una apertura circular uniforme de diámetro <var>D</var> a longitud de onda &lambda; presenta un patrón de potencia de Airy:</p>
+            <div class="formula-block">
+              P(&theta;) = P_0 &middot; [ 2 &middot; J_1(u) / u ]&sup2;,   con u = (&pi; &middot; D / &lambda;) &middot; sin(&theta;)<br>
+              HPBW_uniforme &approx; 1.029 &middot; (&lambda; / D) rad   |   FNBW (primer nulo) &approx; 2.44 &middot; (&lambda; / D) rad<br>
+              Primer lóbulo lateral (apertura uniforme): SLL_1 = &minus;17.57 dB
+            </div>
+            <p>En reflectores parabólicos reales, el alimentador atenúa el borde del plato (<em>edge taper</em> típico de &minus;10 a &minus;12 dB) para reducir el <em>spillover</em> terrestre. Eso ensancha el lóbulo principal hacia valores empíricos en torno a <code>1.15–1.25 &middot; &lambda;/D</code> (por eso <code>1.22 &lambda;/D</code> no debe usarse como constante universal de HPBW) y reduce el nivel del primer lóbulo lateral.</p>
 
-          <h3>3. Modelo gaussiano elíptico 2D y degeneración de PA</h3>
-          <p>Cerca del lóbulo principal (<var>P</var> &ge; &minus;10 dB), el haz suele ajustarse con una gaussiana elíptica rotada por un ángulo de posición <code>PA</code>:</p>
-          <div class="formula-block">
-            P(x, y) = A &middot; exp( &minus;0.5 &middot; [ (x'/&sigma;_maj)&sup2; + (y'/&sigma;_min)&sup2; ] ) + B<br>
-            x' = (x &minus; x_0) cos(PA) + (y &minus; y_0) sin(PA),   y' = &minus;(x &minus; x_0) sin(PA) + (y &minus; y_0) cos(PA)<br>
-            FWHM = 2 &middot; &radic;(2 &middot; ln 2) &middot; &sigma; &approx; 2.354820045 &middot; &sigma;
-          </div>
-          <p>Se impone <code>&theta;_maj &ge; &theta;_min</code>. Cuando la diferencia entre ambos ejes queda dentro de la tolerancia de circularidad o de las incertezas del ajuste, la orientación del eje mayor es físicamente indeterminada y BeamPlot informa <code>PA = UNDEFINED (límite circular)</code>.</p>
+            <h3 class="sub-heading">3. Modelo gaussiano elíptico 2D y degeneración de PA</h3>
+            <p>Cerca del lóbulo principal (<var>P</var> &ge; &minus;10 dB), el haz suele ajustarse con una gaussiana elíptica rotada por un ángulo de posición <code>PA</code>:</p>
+            <div class="formula-block">
+              P(x, y) = A &middot; exp( &minus;0.5 &middot; [ (x'/&sigma;_maj)&sup2; + (y'/&sigma;_min)&sup2; ] ) + B<br>
+              x' = (x &minus; x_0) cos(PA) + (y &minus; y_0) sin(PA),   y' = &minus;(x &minus; x_0) sin(PA) + (y &minus; y_0) cos(PA)<br>
+              FWHM = 2 &middot; &radic;(2 &middot; ln 2) &middot; &sigma; &approx; 2.354820045 &middot; &sigma;
+            </div>
+            <p>Se impone <code>&theta;_maj &ge; &theta;_min</code>. Cuando la diferencia entre ambos ejes queda dentro de la tolerancia de circularidad o de las incertezas del ajuste, la orientación del eje mayor es físicamente indeterminada y BeamPlot informa <code>PA = UNDEFINED (límite circular)</code>.</p>
 
-          <h3>4. Ángulo sólido del haz (&Omega;<sub>A</sub>), cobertura mínima y directividad</h3>
-          <p>El ángulo sólido analítico de una gaussiana elíptica con ejes en radianes es:</p>
-          <div class="formula-block">
-            &Omega;_G = (&pi; / (4 &middot; ln 2)) &middot; &theta;_maj &middot; &theta;_min &approx; 1.13309 &middot; &theta;_maj &middot; &theta;_min   [sr]<br>
-            D_0,ideal = 4&pi; / &Omega;_G,   G_dBi = 10 &middot; log10(D_0,ideal)
-          </div>
-          <p>Si el mapa 2D cubre menos de <code>1.0 FWHM</code> desde el centro, se marca <code>NOT_EVALUABLE</code>; entre <code>1.0</code> y <code>1.5 FWHM</code>, <code>EVALUABLE_WITH_LIMITATIONS</code>. Además, <code>4&pi; / &Omega;_G</code> representa una cota ideal de lóbulo principal que ignora lóbulos lejanos y pérdidas de eficiencia.</p>
+            <h3 class="sub-heading">4. Ángulo sólido del haz (&Omega;<sub>A</sub>), cobertura mínima y directividad</h3>
+            <p>El ángulo sólido analítico de una gaussiana elíptica con ejes en radianes es:</p>
+            <div class="formula-block">
+              &Omega;_G = (&pi; / (4 &middot; ln 2)) &middot; &theta;_maj &middot; &theta;_min &approx; 1.13309 &middot; &theta;_maj &middot; &theta;_min   [sr]<br>
+              D_0,ideal = 4&pi; / &Omega;_G,   G_dBi = 10 &middot; log10(D_0,ideal)
+            </div>
+            <p>Si el mapa 2D cubre menos de <code>1.0 FWHM</code> desde el centro, se marca <code>NOT_EVALUABLE</code>; entre <code>1.0</code> y <code>1.5 FWHM</code>, <code>EVALUABLE_WITH_LIMITATIONS</code>. Además, <code>4&pi; / &Omega;_G</code> representa una cota ideal de lóbulo principal que ignora lóbulos lejanos y pérdidas de eficiencia.</p>
 
-          <h3>5. Desconvolución de fuentes extendidas</h3>
-          <div class="formula-block">
-            &theta;_obs&sup2; = &theta;_beam&sup2; + &theta;_src&sup2;   &rArr;   &theta;_beam = &radic;(&theta;_obs&sup2; &minus; &theta;_src&sup2;)   (solo si &theta;_obs &gt; &theta;_src)
-          </div>
+            <h3 class="sub-heading">5. Desconvolución de fuentes extendidas</h3>
+            <div class="formula-block">
+              &theta;_obs&sup2; = &theta;_beam&sup2; + &theta;_src&sup2;   &rArr;   &theta;_beam = &radic;(&theta;_obs&sup2; &minus; &theta;_src&sup2;)   (solo si &theta;_obs &gt; &theta;_src)
+            </div>
 
-          <h3>6. Uso de la biblioteca y CLI en Python</h3>
-          <p>El repositorio incluye además un paquete Python (<code>beamplot</code>) con ajuste 1D/2D sobre SciPy, lectura de archivos CSV y FITS (Astropy) y exportación de <code>BeamPassport</code>:</p>
-          <pre>pip install -e .
+            <h3 class="sub-heading">6. Uso de la biblioteca y CLI en Python</h3>
+            <p>El repositorio incluye además un paquete Python (<code>beamplot</code>) con ajuste 1D/2D sobre SciPy, lectura de archivos CSV y FITS (Astropy) y exportación de <code>BeamPassport</code>:</p>
+            <pre>pip install -e .
 python -m pytest
 beamplot demo
 beamplot fit-cut observacion.csv</pre>
+          </div>
         </div>
       </section>
 
     </main>
 
-    <footer class="site-footer">
+    <footer class="obs-footer">
       <div>
         <strong>BeamPlot v2.0.0</strong> &mdash; Obra original (código fuente, tests, documentación y aplicación web) dedicada al dominio público bajo <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">Public Domain &mdash; CC0 1.0 Universal</a> (<a href="LICENSE">LICENSE</a>).
       </div>
@@ -413,7 +420,6 @@ beamplot fit-cut observacion.csv</pre>
         Las dependencias externas del paquete Python (NumPy, SciPy, Astropy, Pydantic, Typer, Rich, PySide6, pyqtgraph) se instalan por separado y conservan sus licencias originales. Repositorio: <a href="https://github.com/lorenhey/BeamPlot" target="_blank" rel="noopener">github.com/lorenhey/BeamPlot</a>.
       </div>
     </footer>
-
   </div>
 
   <script src="js/beam-engine.js"></script>
