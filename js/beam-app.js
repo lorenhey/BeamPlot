@@ -20,7 +20,9 @@
 
       this.displayScale = 'db'; // 'db' | 'normalized' | 'raw'
       this.responseType = 'power'; // 'power' | 'electric_field'
-      this.colormap = 'observatoryPine';
+      this.colormap = 'autoGray';
+      this.themePref = 'system'; // 'system' | 'dark' | 'light'
+      this.resolvedTheme = 'light';
       this.showFit = true;
       this.showAiry = true;
 
@@ -53,6 +55,7 @@
 
     init() {
       this.bindDOMElements();
+      this.initTheme();
       this.populateCatalogTable();
       this.populateSidebarExamples();
       this.bindEvents();
@@ -61,11 +64,60 @@
       this.handleInitialHash();
     }
 
+    initTheme() {
+      let pref = 'system';
+      try {
+        const saved = localStorage.getItem('beamplot-theme');
+        if (saved === 'system' || saved === 'dark' || saved === 'light') pref = saved;
+      } catch (e) {}
+      this.applyTheme(pref, false);
+
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onSystemChange = () => {
+          if (this.themePref === 'system') {
+            this.applyTheme('system', true);
+          }
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onSystemChange);
+        else if (mq.addListener) mq.addListener(onSystemChange);
+      }
+    }
+
+    applyTheme(pref, rerender) {
+      const normalized = (pref === 'dark' || pref === 'light') ? pref : 'system';
+      this.themePref = normalized;
+      try {
+        localStorage.setItem('beamplot-theme', normalized);
+      } catch (e) {}
+
+      const sysDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      const resolved = normalized === 'system' ? (sysDark ? 'dark' : 'light') : normalized;
+      this.resolvedTheme = resolved;
+
+      document.documentElement.setAttribute('data-theme-pref', normalized);
+      document.documentElement.setAttribute('data-resolved-theme', resolved);
+
+      if (this.dom && this.dom.themeBtns) {
+        this.dom.themeBtns.forEach((btn) => {
+          const isActive = btn.dataset.theme === normalized;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+      }
+
+      if (rerender) {
+        this.renderPlots();
+        this.updateDeconvolutionLab();
+      }
+    }
+
     bindDOMElements() {
       this.dom = {
         // Navigation & views
         navLinks: document.querySelectorAll('.nav-link[data-target]'),
         sections: document.querySelectorAll('.section-panel'),
+        themeBtns: document.querySelectorAll('.theme-btn[data-theme]'),
         viewLinks: document.querySelectorAll('.view-link[data-view]'),
         viewVisual: document.getElementById('view-visual'),
         viewText: document.getElementById('view-text'),
@@ -200,6 +252,13 @@
         link.addEventListener('click', (e) => {
           e.preventDefault();
           this.switchSection(link.dataset.target);
+        });
+      });
+
+      // Theme toggle (Sistema / Oscuro / Claro)
+      this.dom.themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.applyTheme(btn.dataset.theme, true);
         });
       });
 
@@ -1007,7 +1066,8 @@
           responseType: this.responseType,
           showAiry: this.showAiry && this.sourceKind === 'reference',
           showFit: this.showFit,
-          unit: this.state.unit
+          unit: this.state.unit,
+          theme: this.resolvedTheme
         });
         if (this.dom.cutCaption) {
           let cap = `Corte 1D (${this.cutData.x.length} muestras, unidad: ${this.state.unit}).`;
@@ -1031,7 +1091,7 @@
           this.cutData.x,
           this.cutData.fit.residuals,
           this.cutData.fit.rmsResidual,
-          this.state.unit
+          { theme: this.resolvedTheme }
         );
       }
 
@@ -1041,7 +1101,8 @@
         const mapInfo = BeamPlotter.render2DMap(this.dom.canvas2d, this.mapData, {
           unit: this.state.unit,
           scale: this.displayScale === 'raw' ? 'normalized' : this.displayScale,
-          colormap: this.colormap
+          colormap: this.colormap,
+          theme: this.resolvedTheme
         });
         if (this.dom.mapCaption) {
           const cntText = mapInfo.drawnContours.length > 0
@@ -1187,7 +1248,7 @@
       }
 
       if (this.dom.deconvDiagram) {
-        BeamPlotter.renderDeconvolutionDiagram(this.dom.deconvDiagram, obs, src, res, unit);
+        BeamPlotter.renderDeconvolutionDiagram(this.dom.deconvDiagram, obs, src, res, unit, { theme: this.resolvedTheme });
       }
     }
 
